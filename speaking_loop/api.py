@@ -51,3 +51,40 @@ def review(body: Learner):
         return {"skills": memory.review(profile)}
     finally:
         memory.close()
+
+from speaking_loop.lessons import lesson
+from speaking_loop.characters import CHARACTERS, messages
+from speaking_loop.providers import OllamaProvider, FixtureProvider
+from urllib.error import URLError
+
+@app.get("/characters")
+def characters():
+    return list(CHARACTERS)
+
+@app.get("/lessons/{target}/{context}")
+def get_lesson(target: str, context: str):
+    try:
+        return lesson(target, context)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+class Chat(Learner):
+    character: str
+    context: str
+    utterance: str = Field(min_length=1,max_length=4000)
+
+@app.post("/chat")
+def chat(body: Chat):
+    try:
+        prompt = messages(body.profile(), body.character, body.context, body.utterance)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    mode = os.getenv("SPEAKING_LOOP_PROVIDER", "fixture")
+    if mode not in ("fixture", "ollama"):
+        raise HTTPException(503, "Unknown provider configuration")
+    provider = FixtureProvider() if mode == "fixture" else OllamaProvider()
+    try:
+        return {"reply": provider.reply(prompt), "provider": mode,
+                "is_simulated": mode == "fixture"}
+    except (URLError, TimeoutError, KeyError, ValueError) as exc:
+        raise HTTPException(503, "Local model unavailable") from exc
