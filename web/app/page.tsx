@@ -1,0 +1,14 @@
+'use client';
+import {useState} from 'react';
+const languages=[['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
+export default function Page(){
+ const [native,N]=useState('ko'),[target,T]=useState('ja'),[context,C]=useState('restaurant'),[character,K]=useState('tutor'),[utterance,U]=useState(''),[result,R]=useState(''),[busy,B]=useState(false);
+ const [example,E]=useState(''),[review,V]=useState(''); const [learner,L]=useState('local-demo');
+ const profile={learner_id:learner,native,target};
+ async function call(path:string,body?:object){const r=await fetch('/backend/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok)throw Error('요청 실패: '+r.status);return r.json();}
+ async function run(fn:()=>Promise<void>){B(true);try{await fn()}catch(e){R(String(e))}finally{B(false)}}
+ return <main><header><small>SPEAKING LOOP / LOCAL PREVIEW</small><h1>Learn it. Use it.<br/>Make it yours.</h1><p>배운 표현을 새로운 상황에서 사용해 보세요.</p></header>
+ <section><label>학습자 ID<input value={learner} onChange={e=>L(e.target.value)}/></label><label>모국어<select value={native} onChange={e=>{N(e.target.value);E('');R('');V('')}}>{languages.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label><label>학습 언어<select value={target} onChange={e=>{T(e.target.value);E('');R('');V('')}}>{languages.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label><label>상황<select value={context} onChange={e=>{C(e.target.value);E('');R('')}}><option value="restaurant">식당</option><option value="hotel">호텔</option></select></label><button disabled={busy} onClick={()=>run(async()=>E((await call('lessons/'+target+'/'+context)).example))}>오늘의 표현</button><p>{example}</p></section>
+ <section><h2>대화 연습</h2><label>파트너<select value={character} onChange={e=>K(e.target.value)}>{['tutor','friend','roleplay','interviewer','coach'].map(v=><option key={v}>{v}</option>)}</select></label><textarea value={utterance} onChange={e=>U(e.target.value)} placeholder="학습 언어로 말해 보세요"/><button disabled={busy||!utterance.trim()} onClick={()=>run(async()=>{const x=await call('chat',{...profile,context,character,utterance});R((x.is_simulated?'[모의 응답] ':'')+x.reply)})}>대화하기</button><p aria-live="polite">{result}</p></section>
+ <section><h2>학습 기록</h2><p>자가 평가 기록이며 공인 언어 점수가 아닙니다.</p>{[true,false].map(success=><button key={String(success)} disabled={busy} onClick={()=>run(async()=>{const x=await call('attempts',{...profile,skill:'polite_request',context,success});V('성공한 상황: '+x.successful_contexts+' / '+x.contexts)})}>{success?'사용했어요':'더 연습할래요'}</button>)}<button disabled={busy} onClick={()=>run(async()=>V('복습: '+(await call('review',profile)).skills.join(', ')))}>복습 확인</button><p aria-live="polite">{review}</p></section></main>
+}
