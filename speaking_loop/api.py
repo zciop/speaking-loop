@@ -56,6 +56,7 @@ from speaking_loop.lessons import lesson
 from speaking_loop.characters import CHARACTERS, messages
 from speaking_loop.providers import OllamaProvider, FixtureProvider
 from urllib.error import URLError
+from speaking_loop.conversations import Conversations
 
 @app.get("/characters")
 def characters():
@@ -84,7 +85,18 @@ def chat(body: Chat):
         raise HTTPException(503, "Unknown provider configuration")
     provider = FixtureProvider() if mode == "fixture" else OllamaProvider()
     try:
-        return {"reply": provider.reply(prompt), "provider": mode,
+        history = Conversations(DB_PATH)
+        if mode == "ollama":
+            prompt = prompt[:1] + history.history(body.profile(), body.character, body.context) + prompt[1:]
+        reply = provider.reply(prompt)
+        if mode == "ollama":
+            history.record(body.profile(), body.character, body.context, body.utterance, reply)
+        return {"reply": reply, "provider": mode,
                 "is_simulated": mode == "fixture"}
     except (URLError, TimeoutError, KeyError, ValueError) as exc:
         raise HTTPException(503, "Local model unavailable") from exc
+
+@app.post("/conversations/clear")
+def clear_conversations(body: Learner):
+    Conversations(DB_PATH).clear(body.profile())
+    return {"cleared": True}
