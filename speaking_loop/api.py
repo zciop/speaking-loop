@@ -1,0 +1,131 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from speaking_loop.core import LANGUAGES, Memory, Profile
+import os
+
+app = FastAPI(title="Speaking Loop", version="0.1.0")
+DB_PATH = os.environ.get("SPEAKING_LOOP_DB", "speaking-loop.sqlite3")
+
+class Learner(BaseModel):
+    learner_id: str = Field(min_length=1, max_length=128)
+    native: str = Field(min_length=1, max_length=32)
+    target: str
+
+    def profile(self):
+        try:
+            return Profile(self.learner_id, self.native, self.target)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+class Attempt(Learner):
+    skill: str = Field(min_length=1, max_length=128)
+    context: str = Field(min_length=1, max_length=128)
+    success: bool
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "mode": "local-prototype"}
+
+@app.get("/languages")
+def languages():
+    return [{"code": code, "name": name, "focus": focus}
+            for code, (name, focus) in LANGUAGES.items()]
+
+@app.post("/attempts")
+def attempt(body: Attempt):
+    profile = body.profile()
+    memory = Memory(DB_PATH)
+    try:
+        memory.record(profile, body.skill, body.context, body.success)
+        return memory.transfer(profile, body.skill)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    finally:
+        memory.close()
+
+@app.post("/review")
+def review(body: Learner):
+    profile = body.profile()
+    memory = Memory(DB_PATH)
+    try:
+        return {"skills": memory.review(profile)}
+    finally:
+        memory.close()
+
+from speaking_loop.lessons import lesson
+from speaking_loop.characters import CHARACTERS, messages
+from speaking_loop.providers import OllamaProvider, FixtureProvider
+from urllib.error import URLError
+from speaking_loop.conversations import Conversations
+
+@app.get("/characters")
+def characters():
+    return list(CHARACTERS)
+
+@app.get("/lessons/{target}/{context}")
+def get_lesson(target: str, context: str):
+    try:
+        return lesson(target, context)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+class Chat(Learner):
+    character: str
+    context: str
+    utterance: str = Field(min_length=1,max_length=4000)
+
+@app.post("/chat")
+def chat(body: Chat):
+    try:
+        prompt = messages(body.profile(), body.character, body.context, body.utterance)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    mode = os.getenv("SPEAKING_LOOP_PROVIDER", "fixture")
+    if mode not in ("fixture", "ollama"):
+        raise HTTPException(503, "Unknown provider configuration")
+    provider = FixtureProvider() if mode == "fixture" else OllamaProvider()
+    try:
+        history = Conversations(DB_PATH)
+        if mode == "ollama":
+            prompt = prompt[:1] + history.history(body.profile(), body.character, body.context) + prompt[1:]
+        reply = provider.reply(prompt)
+        if mode == "ollama":
+            history.record(body.profile(), body.character, body.context, body.utterance, reply)
+        return {"reply": reply, "provider": mode,
+                "is_simulated": mode == "fixture"}
+    except (URLError, TimeoutError, KeyError, ValueError) as exc:
+        raise HTTPException(503, "Local model unavailable") from exc
+
+@app.post("/conversations/clear")
+def clear_conversations(body: Learner):
+    Conversations(DB_PATH).clear(body.profile())
+    return {"cleared": True}
+
+from speaking_loop.assessment import assess
+from speaking_loop.evidence import Evidence
+
+class AssessRequest(Learner):
+    context: str
+    utterance: str = Field(min_length=1,max_length=4000)
+
+@app.post("/assess")
+def assess_attempt(body: AssessRequest):
+    profile=body.profile()
+    if not body.utterance.strip():
+        raise HTTPException(422,"Empty utterance")
+    try:
+        task=lesson(profile.target,body.context)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    if os.getenv("SPEAKING_LOOP_PROVIDER","fixture")!="ollama":
+        return {"status":"unavailable","reason":"Real model required","recorded":False}
+    try:
+        result=assess(OllamaProvider(),profile,body.context,body.utterance)
+    except (URLError,TimeoutError,ValueError,KeyError) as exc:
+        raise HTTPException(503,"Assessment unavailable or invalid") from exc
+    recorded=Evidence(DB_PATH).record(profile,task["skill"],body.context,result)
+    return {"status":"assessed","assessment":result.model_dump(),"recorded":recorded,"validated":False}
+
+@app.post("/learning-summary")
+def learning_summary(body: Learner):
+    return Evidence(DB_PATH).summary(body.profile())
