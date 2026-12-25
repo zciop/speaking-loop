@@ -100,3 +100,32 @@ def chat(body: Chat):
 def clear_conversations(body: Learner):
     Conversations(DB_PATH).clear(body.profile())
     return {"cleared": True}
+
+from speaking_loop.assessment import assess
+from speaking_loop.evidence import Evidence
+
+class AssessRequest(Learner):
+    context: str
+    utterance: str = Field(min_length=1,max_length=4000)
+
+@app.post("/assess")
+def assess_attempt(body: AssessRequest):
+    profile=body.profile()
+    if not body.utterance.strip():
+        raise HTTPException(422,"Empty utterance")
+    try:
+        task=lesson(profile.target,body.context)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    if os.getenv("SPEAKING_LOOP_PROVIDER","fixture")!="ollama":
+        return {"status":"unavailable","reason":"Real model required","recorded":False}
+    try:
+        result=assess(OllamaProvider(),profile,body.context,body.utterance)
+    except (URLError,TimeoutError,ValueError,KeyError) as exc:
+        raise HTTPException(503,"Assessment unavailable or invalid") from exc
+    recorded=Evidence(DB_PATH).record(profile,task["skill"],body.context,result)
+    return {"status":"assessed","assessment":result.model_dump(),"recorded":recorded,"validated":False}
+
+@app.post("/learning-summary")
+def learning_summary(body: Learner):
+    return Evidence(DB_PATH).summary(body.profile())
