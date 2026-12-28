@@ -151,11 +151,14 @@ def assess_attempt(body: AssessRequest):
         raise HTTPException(422,str(exc)) from exc
     if os.getenv("SPEAKING_LOOP_PROVIDER","fixture")!="ollama":
         return {"status":"unavailable","reason":"Real model required","recorded":False}
+    evidence=Evidence(DB_PATH)
+    if evidence.already_recorded(profile,task['skill'],body.context,body.utterance):
+        return {'status':'duplicate','recorded':False,'validated':False}
     try:
         result=assess(OllamaProvider(),profile,body.context,body.utterance)
     except (URLError,TimeoutError,ValueError,KeyError) as exc:
         raise HTTPException(503,"Assessment unavailable or invalid") from exc
-    recorded=Evidence(DB_PATH).record(profile,task["skill"],body.context,result,utterance=body.utterance)
+    recorded=evidence.record(profile,task["skill"],body.context,result,utterance=body.utterance)
     return {"status":"assessed","assessment":result.model_dump(),"recorded":recorded,"validated":False}
 
 @app.post("/learning-summary")
