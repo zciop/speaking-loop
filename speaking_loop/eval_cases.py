@@ -35,3 +35,22 @@ def cases():
         for skill,positive in zip(("information_question","clarification"),pair):
             for i,(utterance,expected) in enumerate(((positive,"demonstrated"),(CASES[target][0],"needs_practice"))):
                 yield {"id":f"{target}-{skill}-{i}","target":target,"skill":skill,"utterance":utterance,"expected":expected,"label_status":"author_seed_unreviewed"}
+
+ALTERNATIVES={
+"ko":("혹시 연필 하나 빌릴 수 있을까요?","무료로 관람할 수 있나요?","죄송하지만 예약 안내를 한 번 더 부탁드립니다."),
+"en":("May I use a pencil for a moment?","Do visitors have to pay to get in?","Sorry, could you go over the appointment instructions again?"),
+"ja":("鉛筆を一本お借りしてもよろしいですか。","見学に料金はかかりますか。","すみません、予約についてもう一度ご説明ください。"),
+"zh-Hans":("您好，能借一支铅笔用一下吗？","参观需要买票吗？","不好意思，预约的说明能再讲一次吗？"),
+"zh-Hant":("您好，能借一支鉛筆用一下嗎？","參觀需要買票嗎？","不好意思，預約的說明能再講一次嗎？"),
+"es":("¿Sería posible tomar prestado un lápiz?","¿Hay que pagar para entrar?","Disculpe, ¿me explica otra vez las indicaciones de la cita?"),
+"fr":("Puis-je emprunter un crayon, s'il vous plaît ?","Faut-il payer pour entrer ?","Excusez-moi, pouvez-vous redonner les consignes du rendez-vous ?"),
+"de":("Dürfte ich mir einen Bleistift ausleihen?","Muss man für den Eintritt bezahlen?","Entschuldigung, könnten Sie die Terminhinweise noch einmal erklären?"),
+"vi":("Tôi có thể mượn một cây bút chì không ạ?","Khách tham quan có phải trả phí vào cửa không ạ?","Xin lỗi, anh chị có thể giải thích lại hướng dẫn về lịch hẹn không ạ?"),
+"th":("ขออนุญาตยืมดินสอสักแท่งได้ไหมครับ","ต้องเสียค่าเข้าชมหรือเปล่าครับ","ขอโทษครับ ช่วยอธิบายเรื่องการนัดหมายอีกครั้งได้ไหมครับ")
+}
+previous_cases=cases
+def cases():
+    yield from previous_cases()
+    for target,answers in ALTERNATIVES.items():
+        for skill,answer in zip(("polite_request","information_question","clarification"),answers):
+            yield {"id":f"{target}-{skill}-alt","target":target,"skill":skill,"utterance":answer,"expected":"demonstrated","label_status":"author_seed_unreviewed"}
