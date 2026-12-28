@@ -9,3 +9,12 @@ class StoryTests(unittest.TestCase):
     def test_invalid_character(self):
         with self.assertRaises(ValueError):
             story_state({"skills":[]},"invalid")
+
+    def test_optional_chapters(self):
+        from speaking_loop.journey import CHOICES
+        chapters=story_state({"skills":[]},"friend")["chapters"]
+        self.assertEqual(len(chapters),12)
+        self.assertEqual({c["id"] for c in chapters},set(CHOICES))
+        self.assertFalse(next(c for c in chapters if c["id"]=="cafe")["unlocked"])
+        chapters=story_state({"skills":[{"skill":"polite_request","transfer_observed":True}]},"friend")["chapters"]
+        self.assertTrue(next(c for c in chapters if c["id"]=="cafe")["unlocked"])
