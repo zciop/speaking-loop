@@ -276,3 +276,22 @@ def get_challenge(target:str,context:str,level:str):
         return challenge(target,context,level)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.challenge_assessment import evaluate
+class ChallengeAssessmentRequest(AssessRequest):
+    level:str
+@app.post("/challenges/assess")
+def assess_challenge(body:ChallengeAssessmentRequest):
+    p=body.profile()
+    if not body.utterance.strip():
+        raise HTTPException(422,"Empty utterance")
+    if os.getenv("SPEAKING_LOOP_PROVIDER","fixture")!="ollama":
+        return {"status":"unavailable","validated":False}
+    try:
+        challenge(p.target,body.context,body.level)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    try:
+        return {"status":"assessed",**evaluate(OllamaProvider(),p,body.context,body.level,body.utterance)}
+    except (URLError,TimeoutError,ValueError,KeyError) as exc:
+        raise HTTPException(503,"Challenge assessment unavailable") from exc
