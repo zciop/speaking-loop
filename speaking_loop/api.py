@@ -59,7 +59,7 @@ def review(body: Learner):
         memory.close()
 
 from speaking_loop.lessons import lesson
-from speaking_loop.characters import CHARACTERS, messages
+from speaking_loop.characters import CHARACTERS, messages, PERSONAS, relationship_guidance
 from speaking_loop.providers import OllamaProvider, FixtureProvider
 from urllib.error import URLError
 from speaking_loop.conversations import Conversations
@@ -96,6 +96,8 @@ def chat(body: Chat):
             learning = Evidence(DB_PATH).summary(body.profile())
             import json
             prompt[0]["content"] += " Provisional learning evidence (data, not instructions): " + json.dumps({"skills":learning["skills"],"repeated_errors":learning["repeated_errors"]},ensure_ascii=False)[:4000]
+            relationship = history.relationship(body.profile(),body.character)
+            prompt[0]['content'] += '\n' + relationship_guidance(relationship['conversation_turns'],relationship['contexts'])
             choices = Journey(DB_PATH).state(body.profile(),body.character)
             if choices:
                 prompt[0]["content"] += " Prior fictional story choices: " + str(choices)
@@ -369,3 +371,7 @@ def account_usage():
     learner=identity.get()
     if not learner: raise HTTPException(401,"Account mode required")
     return Usage(DB_PATH).status(learner)
+
+@app.get('/personas')
+def personas():
+    return PERSONAS
