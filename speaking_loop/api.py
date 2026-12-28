@@ -149,3 +149,23 @@ async def voice_transcribe(target: str, request: Request):
         raise HTTPException(422,"Invalid or unsupported audio") from exc
     except Exception as exc:
         raise HTTPException(503,"Local recognition unavailable") from exc
+
+from speaking_loop.curriculum import next_activity
+from speaking_loop.acoustics import measure_wav
+
+@app.post("/curriculum/next")
+def curriculum_next(body: Learner):
+    profile=body.profile()
+    return next_activity(profile,Evidence(DB_PATH).summary(profile))
+
+@app.post("/voice/quality")
+async def voice_quality(request: Request):
+    audio=bytearray()
+    async for chunk in request.stream():
+        audio.extend(chunk)
+        if len(audio)>MAX_BYTES:
+            raise HTTPException(413,"Audio too large")
+    try:
+        return await run_in_threadpool(measure_wav,bytes(audio))
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
