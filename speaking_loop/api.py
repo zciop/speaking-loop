@@ -334,6 +334,10 @@ async def account_guard(request:Request,call_next):
     learner=await run_in_threadpool(Auth(DB_PATH).resolve,token) if token else None
     if not learner:
         return JSONResponse({"detail":"Authentication required"},status_code=401)
+    feature={"/chat":"chat","/assess":"assessment","/challenges/assess":"assessment"}.get(path)
+    if path.startswith("/voice/transcribe/"): feature="voice"
+    if feature and request.method=="POST" and not await run_in_threadpool(Usage(DB_PATH).reserve,learner,feature):
+        return JSONResponse({"detail":"Daily request limit reached"},status_code=429)
     ctx=identity.set(learner)
     try:
         return await call_next(request)
@@ -358,3 +362,10 @@ def logout(request:Request):
     if header.startswith("Bearer "):
         Auth(DB_PATH).logout(header[7:])
     return {"logged_out":True}
+
+from speaking_loop.usage import Usage
+@app.get("/account/usage")
+def account_usage():
+    learner=identity.get()
+    if not learner: raise HTTPException(401,"Account mode required")
+    return Usage(DB_PATH).status(learner)
