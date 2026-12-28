@@ -129,3 +129,23 @@ def assess_attempt(body: AssessRequest):
 @app.post("/learning-summary")
 def learning_summary(body: Learner):
     return Evidence(DB_PATH).summary(body.profile())
+
+from fastapi import Request
+from speaking_loop.voice import transcribe, MAX_BYTES
+from starlette.concurrency import run_in_threadpool
+
+@app.post("/voice/transcribe/{target}")
+async def voice_transcribe(target: str, request: Request):
+    if os.getenv("SPEAKING_LOOP_VOICE","disabled")!="local":
+        raise HTTPException(503,"Local voice is disabled")
+    audio=bytearray()
+    async for chunk in request.stream():
+        audio.extend(chunk)
+        if len(audio)>MAX_BYTES:
+            raise HTTPException(413,"Audio too large")
+    try:
+        return await run_in_threadpool(transcribe,bytes(audio),target)
+    except ValueError as exc:
+        raise HTTPException(422,"Invalid or unsupported audio") from exc
+    except Exception as exc:
+        raise HTTPException(503,"Local recognition unavailable") from exc
