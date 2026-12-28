@@ -1,6 +1,7 @@
 """Experimental F0 contour; not phoneme, stress or tone grading."""
 import math,io,wave,struct
 from speaking_loop.acoustics import measure_wav
+from speaking_loop.prosody import describe
 
 def pitch_contour(data):
     quality=measure_wav(data)
@@ -31,4 +32,4 @@ def pitch_contour(data):
         candidates=[i for i in range(1,len(scores)-1) if scores[i]>=scores[i-1] and scores[i]>=scores[i+1] and scores[i]>=max(.75,peak*.92)]
         if candidates:
             points.append({"seconds":round((start+size/2)/rate,3),"hz":round(rate/(low+candidates[0]),1)})
-    return {"quality":quality,"pitch":points,"scope":"experimental_f0_only","pronunciation_score":None}
+    return {"quality":quality,"pitch":points,"prosody":describe(points),"scope":"experimental_f0_only","pronunciation_score":None}
