@@ -5,7 +5,7 @@ from speaking_loop.evidence import Evidence
 from speaking_loop.expression_memory import ExpressionMemory
 from speaking_loop.transfer_assessment import TransferEvidence
 from speaking_loop.transfer_tasks import TASKS,transfer_task
-GOALS={"travel":("restaurant","hotel","shop","transport"),"daily":("daily","shop","restaurant"),"study":("classroom","daily"),"work":("daily","classroom")}
+GOALS={"travel":("restaurant","hotel","shop","transport","airport","cafe"),"daily":("daily","shop","restaurant","friends","hospital","cafe"),"study":("classroom","daily","phone"),"work":("work","phone","daily","classroom")}
 LEVELS=("starter","guided","independent")
 class Goals:
     def __init__(self,path):
@@ -28,6 +28,8 @@ class Goals:
         attempted={r["skill"] for r in trials["results"]}
         eligible={r["skill"] for r in summary["skills"] if r["transfer_observed"] and not r["review_due"]}
         novel=next((transfer_task(k) for k in TASKS if k not in attempted and transfer_task(k)["skill"] in eligible),None)
+        if novel is None:
+            novel=next((transfer_task(r["task_id"]) for r in trials["latest"] if r["outcome"]=="needs_practice" and transfer_task(r["task_id"])["skill"] in eligible),None)
         follow_up={"kind":"expression_review","item":due[0]} if due else ({"kind":"independent_transfer","task":novel} if novel else None)
         guidance={"starter":"Show the example before practice.","guided":"Give a hint before showing the example.","independent":"Attempt without a hint, then review feedback."}[level]
         return {"follow_up":follow_up,"goal":goal,"level":level,"minutes":minutes,"preferred_contexts":GOALS[goal],"activity":activity,"guidance":guidance,"scope":"starter_content_self_selected_level","mission":{"context":activity.get("lesson",{}).get("context"),"objective":{"introduce":"Practice the new skill","review_due":"Refresh the skill","transfer_practice":"Use the skill in a new context"}[activity["reason"]],"completed":False} if activity["status"]=="activity" else None}
