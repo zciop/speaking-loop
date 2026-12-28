@@ -24,7 +24,7 @@ def next_activity(profile,summary):
         if not s:
             return activity(profile,contexts[0],"introduce")
         if not s["transfer_observed"]:
-            return activity(profile,contexts[1],"transfer_practice")
+            return activity(profile,next((c for c in contexts if c not in s.get("demonstrated_contexts",[contexts[0]])),contexts[0]),"transfer_practice")
     return {"status":"starter_complete","next_review":min(known[k]["due_at"] for k in SKILL_CONTEXTS),"culture":CULTURE[profile.target]}
 
 def activity(profile,context,reason):
