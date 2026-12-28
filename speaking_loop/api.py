@@ -80,6 +80,20 @@ class Chat(Learner):
     context: str
     utterance: str = Field(min_length=1,max_length=4000)
 
+class ConversationRequest(Learner):
+    character: str
+    context: str
+
+@app.post("/conversations/history")
+def conversation_history(body: ConversationRequest):
+    p=body.profile()
+    try:
+        messages(p,body.character,body.context,"history")
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    rows=Conversations(DB_PATH).history(p,body.character,body.context,limit=12)
+    return {"turns":[{"user":rows[i]["content"],"reply":rows[i+1]["content"],"simulated":False} for i in range(0,len(rows),2)]}
+
 @app.post("/chat")
 def chat(body: Chat):
     try:
