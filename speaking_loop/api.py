@@ -381,3 +381,16 @@ from speaking_loop.content_bank import practice_bank
 def get_practice_bank(target:str,context:str):
     try: return practice_bank(target,context)
     except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.expression_memory import ExpressionMemory
+class ExpressionAttempt(Learner):
+    context:str
+    item:str
+    success:bool
+@app.post("/expressions/record")
+def record_expression(body:ExpressionAttempt):
+    try: return ExpressionMemory(DB_PATH).record(body.profile(),body.context,body.item,body.success)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+@app.post("/expressions/review")
+def review_expressions(body:Learner):
+    return {"items":ExpressionMemory(DB_PATH).review(body.profile()),"source":"self_report"}
