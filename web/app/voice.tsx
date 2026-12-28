@@ -1,6 +1,6 @@
 'use client';
 import {useState,useRef,useEffect} from 'react';
-const locales:Record<string,string>={es:'es-ES',fr:'fr-FR',de:'de-DE',ko:'ko-KR',en:'en-US',ja:'ja-JP','zh-Hans':'zh-CN','zh-Hant':'zh-TW'};
+const locales:Record<string,string>={vi:'vi-VN',th:'th-TH',es:'es-ES',fr:'fr-FR',de:'de-DE',ko:'ko-KR',en:'en-US',ja:'ja-JP','zh-Hans':'zh-CN','zh-Hant':'zh-TW'};
 export default function Voice({target,onTranscript,text}:{target:string,onTranscript:(s:string)=>void,text:string}){
  const [status,S]=useState(''),[recording,R]=useState(false);
  const rec=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
