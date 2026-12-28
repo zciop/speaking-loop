@@ -11,7 +11,7 @@ CHARACTERS = {
 def messages(profile, character, context, utterance):
     if character not in CHARACTERS:
         raise ValueError("Unknown character")
-    if context not in ("restaurant","hotel","daily","interview"):
+    if context not in ("restaurant","hotel","daily","interview","shop","transport","classroom"):
         raise ValueError("Unknown context")
     if not utterance.strip() or len(utterance)>4000:
         raise ValueError("Invalid utterance")
