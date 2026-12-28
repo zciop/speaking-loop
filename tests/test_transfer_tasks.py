@@ -20,3 +20,15 @@ class TransferTests(unittest.TestCase):
             self.assertFalse(e.summary(p)["validated"])
             self.assertEqual(e.summary(p)["results"][0]["outcome"],"uncertain")
             self.assertEqual(e.summary(Profile("b","ko","ja"))["results"],[])
+
+    def test_skill_aggregation(self):
+        with tempfile.TemporaryDirectory() as d:
+            e=TransferEvidence(str(Path(d)/"db"))
+            p=Profile("a","ko","ja")
+            result=Result(outcome="demonstrated",feedback="ok")
+            for task in ("request_gallery","request_gallery","request_pool"):
+                e.record(p,task,result)
+            row=e.summary(p)["skills"][0]
+            self.assertEqual(row["skill"],"polite_request")
+            self.assertEqual(row["demonstrated"],3)
+            self.assertEqual(len(row["successful_tasks"]),2)
