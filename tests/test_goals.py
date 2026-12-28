@@ -27,3 +27,10 @@ class GoalsTests(unittest.TestCase):
             self.assertEqual(follow["kind"],"expression_review")
             self.assertEqual(follow["item"]["id"],"airport-01")
             self.assertIsNone(Goals(path).plan(Profile("b","ko","ja"))["follow_up"])
+
+    def test_work_context(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=str(Path(d)/"db")
+            p=Profile("a","ko","ja")
+            Goals(path).set(p,"work","guided",20)
+            self.assertEqual(Goals(path).plan(p)["activity"]["lesson"]["context"],"work")
