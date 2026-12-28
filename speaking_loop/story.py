@@ -1,19 +1,18 @@
-"""Starter story progression based on provisional learning evidence."""
+"""Sequential starter story based on provisional evidence."""
 from speaking_loop.characters import CHARACTERS
-
-STORIES={
- "restaurant":{"title":"First encounter","context":"restaurant","next":"hotel"},
- "hotel":{"title":"A new destination","context":"hotel","next":None},
-}
-
+from speaking_loop.lessons import SKILL_CONTEXTS
+TITLES={"restaurant":"식당에서 첫 만남","hotel":"호텔에서 다시 만나기","shop":"쇼핑하기","transport":"목적지 찾아가기","daily":"친구와 대화하기","classroom":"새로운 수업"}
 def story_state(summary,character):
     if character not in CHARACTERS:
         raise ValueError("Unknown character")
-    skill=next((s for s in summary["skills"] if s["skill"]=="polite_request"),{})
-    contexts=skill.get("successful_contexts",0)
-    return {"character":character,"chapters":[
-        {"id":"restaurant",**STORIES["restaurant"],"unlocked":True},
-        {"id":"hotel",**STORIES["hotel"],"unlocked":contexts>=1}],
-        "transfer_observed":skill.get("transfer_observed",False),
-        "source":"provisional_model_evidence",
-        "relationship_score":None}
+    known={s["skill"]:s for s in summary["skills"]}
+    chapters=[]
+    unlocked=True
+    for skill,contexts in SKILL_CONTEXTS.items():
+        s=known.get(skill,{})
+        first,second=contexts
+        chapters.append({"id":first,"title":TITLES[first],"context":first,"unlocked":unlocked})
+        first_done=first in s.get("demonstrated_contexts",[first] if s.get("successful_contexts",0)>=1 else [])
+        chapters.append({"id":second,"title":TITLES[second],"context":second,"unlocked":unlocked and first_done})
+        unlocked=unlocked and s.get("transfer_observed",False)
+    return {"character":character,"chapters":chapters,"transfer_observed":known.get("polite_request",{}).get("transfer_observed",False),"source":"provisional_model_evidence","relationship_score":None}
