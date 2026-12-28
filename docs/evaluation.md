@@ -1,3 +1,13 @@
-# Evaluation protocol
+# Transfer evaluation
 
-Run `python -m scripts.eval_transfer` with local Ollama running. The 120 authored seed cases cover ten language/script variants, three tasks, four cases each, including alternative valid expressions and cross-task context mismatches. Report all cases including execution errors, latency, uncertain outcomes, and breakdowns by language and skill. Do not treat this as a held-out or native-reviewed dataset. Before claiming accuracy, freeze a separate independently reviewed test set covering all skills, valid alternatives, ambiguous answers and adversarial responses. Do not tune on that test set. No paid API is required for the local runner. No real model results are currently recorded by this change.
+The seed set contains 300 author-labelled cases across ten language/script variants and twelve novel tasks. Labels are not independently reviewed; this is not a proficiency or generalization benchmark.
+
+Run with local Ollama:
+
+```sh
+python -m scripts.eval_transfer --output transfer-report.json --strict
+```
+
+Provisional gates: complete unique seed set, accuracy and positive recall >=85%, false acceptance <=5%, uncertainty <=10%, zero execution errors, each language accuracy >=75% and false acceptance <=10%. Strict mode exits 1 if any gate fails. Report includes per-language and per-task metrics and case latency.
+
+No live result is claimed by fixture tests. Native review, held-out cases, repeated runs and real learner validation remain required before release.
