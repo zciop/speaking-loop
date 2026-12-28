@@ -295,3 +295,20 @@ def assess_challenge(body:ChallengeAssessmentRequest):
         return {"status":"assessed",**evaluate(OllamaProvider(),p,body.context,body.level,body.utterance)}
     except (URLError,TimeoutError,ValueError,KeyError) as exc:
         raise HTTPException(503,"Challenge assessment unavailable") from exc
+
+from speaking_loop.privacy import manage
+import secrets
+class PrivacyRequest(BaseModel):
+    learner_id:str=Field(min_length=1,max_length=128)
+    confirm_delete:bool=False
+@app.post("/privacy/export")
+@app.post("/privacy/delete")
+def privacy(body:PrivacyRequest,request:Request):
+    secret=os.getenv("SPEAKING_LOOP_OPERATOR_SECRET","")
+    supplied=request.headers.get("X-Operator-Secret","")
+    if len(secret)<32 or not secrets.compare_digest(secret.encode(),supplied.encode()):
+        raise HTTPException(403,"Operator authorization required")
+    delete=request.url.path.endswith("/delete")
+    if delete and not body.confirm_delete:
+        raise HTTPException(422,"Explicit deletion confirmation required")
+    return {"deleted":delete,"data":manage(DB_PATH,body.learner_id,delete)}
