@@ -54,3 +54,11 @@ def cases():
     for target,answers in ALTERNATIVES.items():
         for skill,answer in zip(("polite_request","information_question","clarification"),answers):
             yield {"id":f"{target}-{skill}-alt","target":target,"skill":skill,"utterance":answer,"expected":"demonstrated","label_status":"author_seed_unreviewed"}
+
+alternate_cases=cases
+def cases():
+    yield from alternate_cases()
+    for target,answers in ALTERNATIVES.items():
+        skills=("polite_request","information_question","clarification")
+        for i,skill in enumerate(skills):
+            yield {"id":f"{target}-{skill}-mismatch","target":target,"skill":skill,"utterance":answers[(i+1)%3],"expected":"needs_practice","label_status":"author_seed_unreviewed"}
