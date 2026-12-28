@@ -25,6 +25,7 @@ class TransferEvidence:
     def summary(self,p):
         with closing(sqlite3.connect(self.path)) as db:
             rows=db.execute("SELECT skill,outcome,COUNT(*) FROM transfer_trials WHERE learner=? AND target=? GROUP BY skill,outcome",(p.learner_id,p.target)).fetchall()
+            latest=db.execute("SELECT skill,outcome FROM transfer_trials WHERE learner=? AND target=? AND rowid IN (SELECT MAX(rowid) FROM transfer_trials WHERE learner=? AND target=? GROUP BY skill) ORDER BY rowid",(p.learner_id,p.target,p.learner_id,p.target)).fetchall()
         grouped={}
         for task_id,outcome,count in rows:
             skill=transfer_task(task_id)["skill"]
@@ -32,4 +33,4 @@ class TransferEvidence:
             entry[outcome]+=count
             if outcome=="demonstrated":
                 entry["successful_tasks"].append(task_id)
-        return {"skills":list(grouped.values()),"results":[{"skill":s,"outcome":o,"count":n} for s,o,n in rows],"validated":False,"scope":"novel_scenario_text_trials_not_proficiency"}
+        return {"latest":[{"task_id":k,"outcome":o} for k,o in latest],"skills":list(grouped.values()),"results":[{"skill":s,"outcome":o,"count":n} for s,o,n in rows],"validated":False,"scope":"novel_scenario_text_trials_not_proficiency"}
