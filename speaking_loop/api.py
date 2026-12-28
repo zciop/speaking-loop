@@ -250,3 +250,21 @@ def repetition(body:RepetitionRequest):
         return compare(body.reference,body.transcript,body.target)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.goals import Goals
+class GoalRequest(Learner):
+    goal:str
+    level:str
+    minutes:int=Field(ge=5,le=60)
+@app.post("/goals")
+def set_goal(body:GoalRequest):
+    p=body.profile()
+    store=Goals(DB_PATH)
+    try:
+        store.set(p,body.goal,body.level,body.minutes)
+        return store.plan(p)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+@app.post("/goals/plan")
+def goal_plan(body:Learner):
+    return Goals(DB_PATH).plan(body.profile())
