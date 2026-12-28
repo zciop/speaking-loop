@@ -238,3 +238,15 @@ async def voice_pitch(request: Request):
         return await run_in_threadpool(pitch_contour,bytes(audio))
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.repetition import compare
+class RepetitionRequest(BaseModel):
+    target:str
+    reference:str=Field(min_length=1,max_length=2000)
+    transcript:str=Field(max_length=2000)
+@app.post("/voice/repetition")
+def repetition(body:RepetitionRequest):
+    try:
+        return compare(body.reference,body.transcript,body.target)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
