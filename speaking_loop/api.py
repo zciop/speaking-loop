@@ -186,6 +186,7 @@ def story(body: StoryRequest):
         state=story_state(Evidence(DB_PATH).summary(profile),body.character)
         state["choices"]=Journey(DB_PATH).state(profile,body.character)
         state["available_choices"]=CHOICES
+        state["relationship"]=Conversations(DB_PATH).relationship(profile,body.character)
         return state
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
