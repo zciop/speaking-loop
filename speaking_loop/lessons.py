@@ -1,5 +1,8 @@
 """Curated starter examples, not a complete curriculum."""
 LESSONS = {
+ "es": {"skill":"polite_request","restaurant":"¿Me puede traer un vaso de agua, por favor?","hotel":"¿Me puede traer otra toalla, por favor?","focus":"polite request with poder"},
+ "fr": {"skill":"polite_request","restaurant":"Pourriez-vous m’apporter un verre d’eau, s’il vous plaît ?","hotel":"Pourriez-vous m’apporter une autre serviette, s’il vous plaît ?","focus":"conditional and polite address"},
+ "de": {"skill":"polite_request","restaurant":"Könnten Sie mir bitte ein Glas Wasser bringen?","hotel":"Könnten Sie mir bitte noch ein Handtuch bringen?","focus":"polite modal and dative"},
  "ko": {"skill":"polite_request","restaurant":"물 좀 주세요.","hotel":"수건 좀 주세요.","focus":"polite request"},
  "en": {"skill":"polite_request","restaurant":"Could I have some water?","hotel":"Could I have another towel?","focus":"polite modal request"},
  "ja": {"skill":"polite_request","restaurant":"お水をください。","hotel":"タオルをください。","focus":"object particle and polite request"},
