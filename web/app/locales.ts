@@ -633,3 +633,106 @@ export const learning:Record<string,string[]>={
     "ฝึกอีกครั้ง"
   ]
 };
+
+export const evaluation:Record<string,string[]>={
+  "ko": [
+    "잠정 성공",
+    "추가 연습",
+    "판단 보류",
+    "실제 로컬 모델 연결이 필요합니다.",
+    "아직 평가 기록이 없어요.",
+    "전이 평가 제출",
+    "전이 기록 확인",
+    "AI 잠정 평가 · 공인 언어 점수가 아닙니다."
+  ],
+  "en": [
+    "Provisionally demonstrated",
+    "More practice needed",
+    "Inconclusive",
+    "A live local model is required.",
+    "No assessment records yet.",
+    "Submit transfer assessment",
+    "View transfer history",
+    "Provisional AI assessment, not a certified language score."
+  ],
+  "ja": [
+    "暫定的に達成",
+    "追加練習が必要",
+    "判定保留",
+    "ローカルモデルへの接続が必要です。",
+    "評価記録はまだありません。",
+    "応用力評価を提出",
+    "応用練習の記録を見る",
+    "AIによる暫定評価であり、公認の語学スコアではありません。"
+  ],
+  "zh-Hans": [
+    "暂定达成",
+    "需要更多练习",
+    "暂缓判断",
+    "需要连接实际本地模型。",
+    "暂无评估记录。",
+    "提交迁移评估",
+    "查看迁移记录",
+    "AI暂定评估，并非认证语言成绩。"
+  ],
+  "zh-Hant": [
+    "暫定達成",
+    "需要更多練習",
+    "暫緩判斷",
+    "需要連接實際本機模型。",
+    "尚無評估紀錄。",
+    "提交遷移評估",
+    "查看遷移紀錄",
+    "AI暫定評估，並非認證語言成績。"
+  ],
+  "es": [
+    "Demostrado provisionalmente",
+    "Necesita más práctica",
+    "No concluyente",
+    "Se requiere un modelo local activo.",
+    "Aún no hay evaluaciones.",
+    "Enviar evaluación de transferencia",
+    "Ver historial de transferencia",
+    "Evaluación provisional de IA, no una certificación lingüística."
+  ],
+  "fr": [
+    "Acquis provisoirement",
+    "Pratique supplémentaire nécessaire",
+    "Résultat indéterminé",
+    "Un modèle local actif est nécessaire.",
+    "Aucune évaluation pour le moment.",
+    "Soumettre l’évaluation de transfert",
+    "Voir l’historique de transfert",
+    "Évaluation provisoire par IA, non certifiante."
+  ],
+  "de": [
+    "Vorläufig nachgewiesen",
+    "Weitere Übung nötig",
+    "Nicht eindeutig",
+    "Ein aktives lokales Modell ist erforderlich.",
+    "Noch keine Bewertungen.",
+    "Transferbewertung einreichen",
+    "Transferverlauf ansehen",
+    "Vorläufige KI-Bewertung, kein zertifizierter Sprachtest."
+  ],
+  "vi": [
+    "Tạm thời đạt",
+    "Cần luyện thêm",
+    "Chưa thể kết luận",
+    "Cần kết nối mô hình cục bộ đang hoạt động.",
+    "Chưa có kết quả đánh giá.",
+    "Gửi đánh giá vận dụng",
+    "Xem lịch sử vận dụng",
+    "Đánh giá AI tạm thời, không phải điểm ngoại ngữ được chứng nhận."
+  ],
+  "th": [
+    "ทำได้ในเบื้องต้น",
+    "ต้องฝึกเพิ่ม",
+    "ยังสรุปไม่ได้",
+    "ต้องเชื่อมต่อโมเดลภายในเครื่องที่ทำงานอยู่",
+    "ยังไม่มีบันทึกการประเมิน",
+    "ส่งการประเมินการประยุกต์ใช้",
+    "ดูประวัติการประยุกต์ใช้",
+    "ผลประเมินเบื้องต้นจาก AI ไม่ใช่คะแนนภาษาที่ได้รับการรับรอง"
+  ]
+};
