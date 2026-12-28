@@ -13,13 +13,14 @@ CULTURE={
  "zh-Hant":"Choose polite forms and measure words appropriate to the setting.",
 }
 
-def next_activity(profile,summary):
+def next_activity(profile,summary,preferred_contexts=()):
+    ordered=sorted(SKILL_CONTEXTS.items(),key=lambda item:min((preferred_contexts.index(c) for c in item[1] if c in preferred_contexts),default=len(preferred_contexts)))
     known={s["skill"]:s for s in summary["skills"]}
-    for skill,contexts in SKILL_CONTEXTS.items():
+    for skill,contexts in ordered:
         s=known.get(skill)
         if s and s["review_due"]:
-            return activity(profile,contexts[0],"review_due")
-    for skill,contexts in SKILL_CONTEXTS.items():
+            return activity(profile,next((c for c in contexts if c not in s.get("demonstrated_contexts",[])),contexts[0]),"review_due")
+    for skill,contexts in ordered:
         s=known.get(skill)
         if not s:
             return activity(profile,contexts[0],"introduce")
