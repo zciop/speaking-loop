@@ -206,3 +206,18 @@ def choose_story(body: ChoiceRequest):
         return {"choices":Journey(DB_PATH).choose(p,body.character,body.chapter,body.choice,unlocked)}
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.enrollment import Enrollment
+class EnrollmentRequest(Learner):
+    active: bool
+
+@app.post("/enrollments")
+def enroll(body: EnrollmentRequest):
+    p=body.profile()
+    store=Enrollment(DB_PATH)
+    store.set(p,body.active)
+    return store.dashboard(p)
+
+@app.post("/dashboard")
+def dashboard(body: Learner):
+    return Enrollment(DB_PATH).dashboard(body.profile())
