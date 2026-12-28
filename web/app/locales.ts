@@ -326,3 +326,147 @@ export const controls:Record<string,string[]> = {
     "รหัสผ่าน"
   ]
 };
+
+export const contextKeys=["restaurant","hotel","shop","transport","daily","classroom","airport","hospital","cafe","work","friends","phone"];
+export const situations:Record<string,string[]>={
+  "ko": [
+    "식당",
+    "호텔",
+    "쇼핑",
+    "교통",
+    "일상",
+    "수업",
+    "공항",
+    "병원 접수",
+    "카페",
+    "직장",
+    "친구 만남",
+    "전화 통화"
+  ],
+  "en": [
+    "Restaurant",
+    "Hotel",
+    "Shopping",
+    "Transport",
+    "Daily life",
+    "Classroom",
+    "Airport",
+    "Hospital reception",
+    "Café",
+    "Workplace",
+    "Meeting friends",
+    "Phone call"
+  ],
+  "ja": [
+    "レストラン",
+    "ホテル",
+    "買い物",
+    "交通",
+    "日常",
+    "授業",
+    "空港",
+    "病院の受付",
+    "カフェ",
+    "職場",
+    "友人との待ち合わせ",
+    "電話"
+  ],
+  "zh-Hans": [
+    "餐厅",
+    "酒店",
+    "购物",
+    "交通",
+    "日常",
+    "课堂",
+    "机场",
+    "医院挂号",
+    "咖啡馆",
+    "职场",
+    "朋友见面",
+    "电话"
+  ],
+  "zh-Hant": [
+    "餐廳",
+    "飯店",
+    "購物",
+    "交通",
+    "日常",
+    "課堂",
+    "機場",
+    "醫院掛號",
+    "咖啡館",
+    "職場",
+    "朋友見面",
+    "電話"
+  ],
+  "es": [
+    "Restaurante",
+    "Hotel",
+    "Compras",
+    "Transporte",
+    "Vida cotidiana",
+    "Clase",
+    "Aeropuerto",
+    "Recepción del hospital",
+    "Cafetería",
+    "Trabajo",
+    "Encuentro con amigos",
+    "Llamada telefónica"
+  ],
+  "fr": [
+    "Restaurant",
+    "Hôtel",
+    "Achats",
+    "Transports",
+    "Vie quotidienne",
+    "Cours",
+    "Aéroport",
+    "Accueil de l’hôpital",
+    "Café",
+    "Travail",
+    "Rencontre entre amis",
+    "Appel téléphonique"
+  ],
+  "de": [
+    "Restaurant",
+    "Hotel",
+    "Einkaufen",
+    "Verkehr",
+    "Alltag",
+    "Unterricht",
+    "Flughafen",
+    "Krankenhausaufnahme",
+    "Café",
+    "Arbeitsplatz",
+    "Freunde treffen",
+    "Telefonat"
+  ],
+  "vi": [
+    "Nhà hàng",
+    "Khách sạn",
+    "Mua sắm",
+    "Giao thông",
+    "Hằng ngày",
+    "Lớp học",
+    "Sân bay",
+    "Tiếp nhận bệnh viện",
+    "Quán cà phê",
+    "Nơi làm việc",
+    "Gặp bạn bè",
+    "Gọi điện"
+  ],
+  "th": [
+    "ร้านอาหาร",
+    "โรงแรม",
+    "ซื้อของ",
+    "การเดินทาง",
+    "ชีวิตประจำวัน",
+    "ห้องเรียน",
+    "สนามบิน",
+    "จุดลงทะเบียนโรงพยาบาล",
+    "ร้านกาแฟ",
+    "ที่ทำงาน",
+    "พบเพื่อน",
+    "โทรศัพท์"
+  ]
+};
