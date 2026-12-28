@@ -14,7 +14,7 @@ with sync_playwright() as p:
     page.get_by_role("navigation").get_by_role("button",name="학습 목표").click()
     page.get_by_role("button",name="목표 저장").click()
     page.get_by_role("button",name="추천 미션 시작").click()
-    expect(page.get_by_role("heading",name="대화 연습")).to_be_visible()
+    expect(page.get_by_role("heading",name="대화 연습",level=2)).to_be_visible()
     page.locator("textarea").fill("こんにちは")
     page.get_by_role("button",name="대화하기",exact=True).click()
     expect(page.locator(".partner-bubble")).to_contain_text("모의 응답")
