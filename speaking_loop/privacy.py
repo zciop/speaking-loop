@@ -1,6 +1,6 @@
 import sqlite3
 from contextlib import closing
-TABLES=("attempts","assessed_attempts","conversations","journey","enrollments","goals")
+TABLES=("attempts","assessed_attempts","conversations","journey","enrollments","goals","usage_daily")
 def manage(path,learner,delete=False):
     if not learner.strip():
         raise ValueError("Learner required")
