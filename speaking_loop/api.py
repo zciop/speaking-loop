@@ -375,3 +375,9 @@ def account_usage():
 @app.get('/personas')
 def personas():
     return PERSONAS
+
+from speaking_loop.content_bank import practice_bank
+@app.get("/practice-bank/{target}/{context}")
+def get_practice_bank(target:str,context:str):
+    try: return practice_bank(target,context)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
