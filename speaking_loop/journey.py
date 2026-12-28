@@ -4,6 +4,8 @@ from speaking_loop.characters import CHARACTERS
 
 CHOICES={"shop":("ask_price","ask_size"),"transport":("ask_duration","ask_route"),"daily":("ask_repeat","ask_slowly"),"classroom":("ask_explanation","ask_example"),"restaurant":("ask_menu","ask_recommendation"),"hotel":("ask_towel","ask_directions")}
 
+CHOICES.update({"airport":("ask_gate","ask_boarding"),"hospital":("ask_appointment","confirm_instruction"),"cafe":("order_drink","ask_alternative"),"work":("clarify_deadline","confirm_summary"),"friends":("suggest_meeting","suggest_time"),"phone":("ask_repeat","confirm_number")})
+
 class Journey:
     def __init__(self,path):
         self.path=path
