@@ -169,3 +169,16 @@ async def voice_quality(request: Request):
         return await run_in_threadpool(measure_wav,bytes(audio))
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.story import story_state
+
+class StoryRequest(Learner):
+    character: str
+
+@app.post("/story")
+def story(body: StoryRequest):
+    profile=body.profile()
+    try:
+        return story_state(Evidence(DB_PATH).summary(profile),body.character)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
