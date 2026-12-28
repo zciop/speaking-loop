@@ -6,6 +6,8 @@ from speaking_loop.transfer_tasks import TASKS,transfer_task
 from speaking_loop.transfer_assessment import TransferEvidence,Result
 class TransferTests(unittest.TestCase):
     def test_novel(self):
+        self.assertEqual(len(TASKS),12)
+        self.assertEqual(len({transfer_task(k)['context'] for k in TASKS}),12)
         for skill in TASKS:
             task=transfer_task(skill)
             self.assertNotIn(task["context"],CONTEXTS)
