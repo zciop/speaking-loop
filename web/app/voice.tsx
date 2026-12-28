@@ -1,18 +1,35 @@
 'use client';
 import {useState,useRef,useEffect} from 'react';
 const locales:Record<string,string>={vi:'vi-VN',th:'th-TH',es:'es-ES',fr:'fr-FR',de:'de-DE',ko:'ko-KR',en:'en-US',ja:'ja-JP','zh-Hans':'zh-CN','zh-Hant':'zh-TW'};
+async function pcm(blob:Blob){
+ const ac=new AudioContext();
+ try{
+ const b=await ac.decodeAudioData(await blob.arrayBuffer());
+ const rate=16000,n=Math.min(Math.floor(b.duration*rate),rate*60);
+ const out=new ArrayBuffer(44+n*2),v=new DataView(out);
+ const str=(offset:number,s:string)=>{for(let i=0;i<s.length;i++)v.setUint8(offset+i,s.charCodeAt(i))};
+ str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);
+ const channels=Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
+ for(let i=0;i<n;i++){const j=Math.min(b.length-1,Math.floor(i*b.sampleRate/rate));const x=channels.reduce((sum,c)=>sum+c[j],0)/channels.length;v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,x))*32767),true)}
+ return out;
+ }finally{await ac.close()}
+}
+type Pitch={pitch:{seconds:number,hz:number}[],quality:{duration_seconds:number,rms_dbfs:number|null,clipping_fraction:number}};
 export default function Voice({target,onTranscript,text}:{target:string,onTranscript:(s:string)=>void,text:string}){
+ const [pitch,P]=useState<Pitch|null>(null),[analysis,A]=useState('');
  const [status,S]=useState(''),[recording,R]=useState(false);
  const rec=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);if(rec.current){rec.current.onstop=null;if(rec.current.state!=='inactive')rec.current.stop()}stream.current?.getTracks().forEach(t=>t.stop());window.speechSynthesis?.cancel()},[]);
  async function start(){
-  if(recording)return;
+  if(recording)return;P(null);A('');
   try{const media=await navigator.mediaDevices.getUserMedia({audio:true});stream.current=media;const recorder=new MediaRecorder(media);rec.current=recorder;const chunks:Blob[]=[];
    recorder.ondataavailable=e=>chunks.push(e.data);
-   recorder.onstop=async()=>{if(timer.current)clearTimeout(timer.current);media.getTracks().forEach(t=>t.stop());R(false);S('인식 중');try{const response=await fetch('/backend/voice/transcribe/'+target,{method:'POST',body:new Blob(chunks,{type:recorder.mimeType})});if(!response.ok)throw Error('음성 인식 서버를 확인하세요');const data=await response.json();if(data.transcript)onTranscript(data.transcript);S(data.transcript?'인식 완료 · 발음 평가는 아님':'음성이 감지되지 않았습니다')}catch(e){S(String(e))}};
+   recorder.onstop=async()=>{if(timer.current)clearTimeout(timer.current);media.getTracks().forEach(t=>t.stop());R(false);S('인식 중');const blob=new Blob(chunks,{type:recorder.mimeType});
+   void (async()=>{try{const wav=await pcm(blob);const r=await fetch('/backend/voice/pitch',{method:'POST',body:wav});if(!r.ok)throw Error();P(await r.json());A('피치 추출 완료')}catch{A('피치 분석을 사용할 수 없습니다')}})();
+   try{const response=await fetch('/backend/voice/transcribe/'+target,{method:'POST',body:blob});if(!response.ok)throw Error('음성 인식 서버를 확인하세요');const data=await response.json();if(data.transcript)onTranscript(data.transcript);S(data.transcript?'인식 완료 · 발음 평가는 아님':'음성이 감지되지 않았습니다')}catch(e){S(String(e))}};
    recorder.start();R(true);S('듣는 중');timer.current=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},55000);
   }catch(e){stream.current?.getTracks().forEach(t=>t.stop());S('마이크를 사용할 수 없습니다')}
  }
  function speak(){if(!('speechSynthesis' in window)){S('음성 재생 미지원');return}const u=new SpeechSynthesisUtterance(text);u.lang=locales[target];window.speechSynthesis.cancel();u.onerror=()=>S('음성 재생 실패');window.speechSynthesis.speak(u)}
- return <div><button disabled={recording} onClick={start}>마이크 시작</button><button disabled={!recording} onClick={()=>{if(rec.current?.state==='recording')rec.current.stop()}}>녹음 종료</button><button disabled={!text||recording} onClick={speak}>예문 듣기</button><p aria-live="polite">{status}</p></div>
+ return <div><button disabled={recording} onClick={start}>마이크 시작</button><button disabled={!recording} onClick={()=>{if(rec.current?.state==='recording')rec.current.stop()}}>녹음 종료</button><button disabled={!text||recording} onClick={speak}>예문 듣기</button><p aria-live="polite">{status}</p><p role="status">{analysis}</p>{pitch&&<div><h3>내 목소리의 높낮이</h3><p>녹음 {pitch.quality.duration_seconds.toFixed(1)}초 · 클리핑 {(pitch.quality.clipping_fraction*100).toFixed(1)}%</p><svg viewBox="0 0 320 120" role="img" aria-label="실험적 기본 주파수 분포">{pitch.pitch.map((p,i)=><circle key={i} cx={10+300*p.seconds/Math.max(.1,pitch.quality.duration_seconds)} cy={110-100*(p.hz-70)/330} r="2" fill="currentColor"/>)}</svg><p>{pitch.pitch.length?'70–400 Hz 범위의 추정 피치':'신뢰할 수 있는 피치가 감지되지 않았습니다.'} 발음·성조 점수가 아닙니다.</p></div>}</div>
 }
