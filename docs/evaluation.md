@@ -11,3 +11,5 @@ python -m scripts.eval_transfer --output transfer-report.json --strict
 Provisional gates: complete unique seed set, accuracy and positive recall >=85%, false acceptance <=5%, uncertainty <=10%, zero execution errors, each language accuracy >=75% and false acceptance <=10%. Strict mode exits 1 if any gate fails. Report includes per-language and per-task metrics and case latency.
 
 No live result is claimed by fixture tests. Native review, held-out cases, repeated runs and real learner validation remain required before release.
+
+Use `--checkpoint transfer-checkpoint.json` to save after each case and resume with the same command. Execution errors are retried; completed cases are retained. Use a fresh checkpoint after changing model weights, prompt or evaluator code, even when the model name is unchanged. Keep checkpoint and output paths distinct. Run only one process per checkpoint.
