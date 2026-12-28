@@ -2,6 +2,8 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone, timedelta
 import json
+import hashlib
+import unicodedata
 
 class Evidence:
     def __init__(self,path):
@@ -10,15 +12,20 @@ class Evidence:
             db.execute("""CREATE TABLE IF NOT EXISTS assessed_attempts (
             id INTEGER PRIMARY KEY, learner TEXT, target TEXT, skill TEXT,
             context TEXT, outcome TEXT, errors TEXT, created TEXT)""")
+            db.execute("BEGIN IMMEDIATE")
+            if 'answer_key' not in {row[1] for row in db.execute('PRAGMA table_info(assessed_attempts)')}:
+                db.execute('ALTER TABLE assessed_attempts ADD COLUMN answer_key TEXT')
+            db.execute('CREATE UNIQUE INDEX IF NOT EXISTS evidence_answer_unique ON assessed_attempts(learner,target,skill,context,answer_key)')
 
-    def record(self,profile,skill,context,result,now=None):
+    def record(self,profile,skill,context,result,now=None,utterance=None):
         if result.outcome=="uncertain":
             return False
         now=now or datetime.now(timezone.utc)
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("INSERT INTO assessed_attempts (learner,target,skill,context,outcome,errors,created) VALUES (?,?,?,?,?,?,?)",
-                (profile.learner_id,profile.target,skill,context,result.outcome,json.dumps(result.errors),now.isoformat()))
-        return True
+            key=None if utterance is None else hashlib.sha256(' '.join(unicodedata.normalize('NFC',utterance).split()).encode()).hexdigest()+':'+now.date().isoformat()
+            cursor=db.execute("INSERT OR IGNORE INTO assessed_attempts (learner,target,skill,context,outcome,errors,created,answer_key) VALUES (?,?,?,?,?,?,?,?)",
+                (profile.learner_id,profile.target,skill,context,result.outcome,json.dumps(result.errors),now.isoformat(),key))
+            return cursor.rowcount==1
 
     def summary(self,profile,now=None):
         now=now or datetime.now(timezone.utc)
