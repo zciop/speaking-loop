@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from speaking_loop.core import LANGUAGES, Memory, Profile
 import os
+from speaking_loop.assessment_gate import assessment_gate
 from contextvars import ContextVar
 from speaking_loop.auth import Auth
 from fastapi.responses import JSONResponse
@@ -151,15 +152,22 @@ def assess_attempt(body: AssessRequest):
         raise HTTPException(422,str(exc)) from exc
     if os.getenv("SPEAKING_LOOP_PROVIDER","fixture")!="ollama":
         return {"status":"unavailable","reason":"Real model required","recorded":False}
-    evidence=Evidence(DB_PATH)
-    if evidence.already_recorded(profile,task['skill'],body.context,body.utterance):
-        return {'status':'duplicate','recorded':False,'validated':False}
-    try:
-        result=assess(OllamaProvider(),profile,body.context,body.utterance)
-    except (URLError,TimeoutError,ValueError,KeyError) as exc:
-        raise HTTPException(503,"Assessment unavailable or invalid") from exc
-    recorded=evidence.record(profile,task["skill"],body.context,result,utterance=body.utterance)
-    return {"status":"assessed","assessment":result.model_dump(),"recorded":recorded,"validated":False}
+    from datetime import datetime, timezone
+    now=datetime.now(timezone.utc)
+    key=(profile.learner_id,profile.target,body.context,Evidence.answer_key(body.utterance,now))
+    with assessment_gate(key) as acquired:
+        if not acquired:
+            return {"status":"busy","recorded":False,"validated":False}
+        evidence=Evidence(DB_PATH)
+        if evidence.already_recorded(profile,task['skill'],body.context,body.utterance,now):
+            return {'status':'duplicate','recorded':False,'validated':False}
+        try:
+            result=assess(OllamaProvider(),profile,body.context,body.utterance)
+        except (URLError,TimeoutError,ValueError,KeyError) as exc:
+            raise HTTPException(503,"Assessment unavailable or invalid") from exc
+        recorded=evidence.record(profile,task["skill"],body.context,result,now=now,utterance=body.utterance)
+        return {"status":"assessed","assessment":result.model_dump(),"recorded":recorded,"validated":False}
+
 
 @app.post("/learning-summary")
 def learning_summary(body: Learner):
