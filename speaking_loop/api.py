@@ -87,6 +87,9 @@ def chat(body: Chat):
     try:
         history = Conversations(DB_PATH)
         if mode == "ollama":
+            choices = Journey(DB_PATH).state(body.profile(),body.character)
+            if choices:
+                prompt[0]["content"] += " Prior fictional story choices: " + str(choices)
             prompt = prompt[:1] + history.history(body.profile(), body.character, body.context) + prompt[1:]
         reply = provider.reply(prompt)
         if mode == "ollama":
@@ -99,6 +102,7 @@ def chat(body: Chat):
 @app.post("/conversations/clear")
 def clear_conversations(body: Learner):
     Conversations(DB_PATH).clear(body.profile())
+    Journey(DB_PATH).clear(body.profile())
     return {"cleared": True}
 
 from speaking_loop.assessment import assess
@@ -179,6 +183,25 @@ class StoryRequest(Learner):
 def story(body: StoryRequest):
     profile=body.profile()
     try:
-        return story_state(Evidence(DB_PATH).summary(profile),body.character)
+        state=story_state(Evidence(DB_PATH).summary(profile),body.character)
+        state["choices"]=Journey(DB_PATH).state(profile,body.character)
+        state["available_choices"]=CHOICES
+        return state
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.journey import Journey, CHOICES
+
+class ChoiceRequest(StoryRequest):
+    chapter: str
+    choice: str
+
+@app.post("/story/choose")
+def choose_story(body: ChoiceRequest):
+    p=body.profile()
+    try:
+        state=story_state(Evidence(DB_PATH).summary(p),body.character)
+        unlocked=[c["id"] for c in state["chapters"] if c["unlocked"]]
+        return {"choices":Journey(DB_PATH).choose(p,body.character,body.chapter,body.choice,unlocked)}
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
