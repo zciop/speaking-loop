@@ -2,6 +2,10 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from speaking_loop.core import LANGUAGES, Memory, Profile
 import os
+from contextvars import ContextVar
+from speaking_loop.auth import Auth
+from fastapi.responses import JSONResponse
+identity=ContextVar('identity',default=None)
 
 app = FastAPI(title="Speaking Loop", version="0.1.0")
 DB_PATH = os.environ.get("SPEAKING_LOOP_DB", "speaking-loop.sqlite3")
@@ -12,6 +16,8 @@ class Learner(BaseModel):
     target: str
 
     def profile(self):
+        if os.getenv('SPEAKING_LOOP_AUTH')=='required' and identity.get()!=self.learner_id:
+            raise HTTPException(403,'Learner ownership required')
         try:
             return Profile(self.learner_id, self.native, self.target)
         except ValueError as exc:
@@ -312,3 +318,43 @@ def privacy(body:PrivacyRequest,request:Request):
     if delete and not body.confirm_delete:
         raise HTTPException(422,"Explicit deletion confirmation required")
     return {"deleted":delete,"data":manage(DB_PATH,body.learner_id,delete)}
+
+class Credentials(BaseModel):
+    username:str=Field(min_length=3,max_length=80)
+    password:str=Field(min_length=12,max_length=128)
+@app.middleware("http")
+async def account_guard(request:Request,call_next):
+    if os.getenv("SPEAKING_LOOP_AUTH")!="required":
+        return await call_next(request)
+    path=request.url.path
+    if path in ("/health","/auth/register","/auth/login"):
+        return await call_next(request)
+    header=request.headers.get("Authorization","")
+    token=header[7:] if header.startswith("Bearer ") else ""
+    learner=await run_in_threadpool(Auth(DB_PATH).resolve,token) if token else None
+    if not learner:
+        return JSONResponse({"detail":"Authentication required"},status_code=401)
+    ctx=identity.set(learner)
+    try:
+        return await call_next(request)
+    finally:
+        identity.reset(ctx)
+@app.post("/auth/register")
+def register(body:Credentials):
+    try:
+        return {"learner_id":Auth(DB_PATH).register(body.username,body.password)}
+    except ValueError as exc:
+        raise HTTPException(400,"Account unavailable") from exc
+@app.post("/auth/login")
+def login(body:Credentials):
+    try:
+        token,learner=Auth(DB_PATH).login(body.username,body.password)
+        return {"token":token,"learner_id":learner,"expires_in":86400}
+    except ValueError as exc:
+        raise HTTPException(401,"Invalid credentials") from exc
+@app.post("/auth/logout")
+def logout(request:Request):
+    header=request.headers.get("Authorization","")
+    if header.startswith("Bearer "):
+        Auth(DB_PATH).logout(header[7:])
+    return {"logged_out":True}
