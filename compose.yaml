@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    volumes:
+      - learner-data:/data
+    environment:
+      SPEAKING_LOOP_AUTH: required
+  web:
+    build: ./web
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - api
+volumes:
+  learner-data:
