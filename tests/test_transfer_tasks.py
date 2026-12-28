@@ -32,3 +32,12 @@ class TransferTests(unittest.TestCase):
             self.assertEqual(row["skill"],"polite_request")
             self.assertEqual(row["demonstrated"],3)
             self.assertEqual(len(row["successful_tasks"]),2)
+
+    def test_latest_outcome(self):
+        with tempfile.TemporaryDirectory() as d:
+            e=TransferEvidence(str(Path(d)/"db"))
+            p=Profile("a","ko","ja")
+            e.record(p,"request_gallery",Result(outcome="demonstrated",feedback="ok"))
+            e.record(p,"request_gallery",Result(outcome="needs_practice",feedback="retry"))
+            self.assertEqual(e.summary(p)["latest"],[{"task_id":"request_gallery","outcome":"needs_practice"}])
+            self.assertEqual(e.summary(Profile("b","ko","ja"))["latest"],[])
