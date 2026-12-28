@@ -17,12 +17,21 @@ class Evidence:
                 db.execute('ALTER TABLE assessed_attempts ADD COLUMN answer_key TEXT')
             db.execute('CREATE UNIQUE INDEX IF NOT EXISTS evidence_answer_unique ON assessed_attempts(learner,target,skill,context,answer_key)')
 
+    @staticmethod
+    def answer_key(utterance,now):
+        return hashlib.sha256(' '.join(unicodedata.normalize('NFC',utterance).split()).encode()).hexdigest()+':'+now.date().isoformat()
+
+    def already_recorded(self,profile,skill,context,utterance,now=None):
+        now=now or datetime.now(timezone.utc)
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute('SELECT 1 FROM assessed_attempts WHERE learner=? AND target=? AND skill=? AND context=? AND answer_key=?',(profile.learner_id,profile.target,skill,context,self.answer_key(utterance,now))).fetchone() is not None
+
     def record(self,profile,skill,context,result,now=None,utterance=None):
         if result.outcome=="uncertain":
             return False
         now=now or datetime.now(timezone.utc)
         with closing(sqlite3.connect(self.path)) as db, db:
-            key=None if utterance is None else hashlib.sha256(' '.join(unicodedata.normalize('NFC',utterance).split()).encode()).hexdigest()+':'+now.date().isoformat()
+            key=None if utterance is None else self.answer_key(utterance,now)
             cursor=db.execute("INSERT OR IGNORE INTO assessed_attempts (learner,target,skill,context,outcome,errors,created,answer_key) VALUES (?,?,?,?,?,?,?,?)",
                 (profile.learner_id,profile.target,skill,context,result.outcome,json.dumps(result.errors),now.isoformat(),key))
             return cursor.rowcount==1
