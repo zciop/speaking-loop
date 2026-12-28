@@ -36,8 +36,9 @@ class Evidence:
             streak[skill]=(count+1 if outcome=="demonstrated" else 0,created)
         skills=[]
         for skill,(count,created) in sorted(streak.items()):
-            contexts=sum(s==skill and outcome=="demonstrated" for (s,c),outcome in latest.items())
+            successful=sorted(c for (s,c),outcome in latest.items() if s==skill and outcome=="demonstrated")
+            contexts=len(successful)
             interval=[0,1,3,7,14,30][min(count,5)]
             due=datetime.fromisoformat(created)+timedelta(days=interval)
-            skills.append({"skill":skill,"successful_contexts":contexts,"transfer_observed":contexts>=2,"due_at":due.isoformat(),"review_due":due<=now})
+            skills.append({"skill":skill,"successful_contexts":contexts,"demonstrated_contexts":successful,"transfer_observed":contexts>=2,"due_at":due.isoformat(),"review_due":due<=now})
         return {"skills":skills,"repeated_errors":{k:v for k,v in errors.items() if v>=2},"source":"model_assessment_unvalidated"}
