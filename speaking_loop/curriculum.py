@@ -1,6 +1,8 @@
 from speaking_loop.lessons import lesson
 
 CULTURE={
+ "vi":"Address terms depend on relationship, age and context.",
+ "th":"Polite particles depend on speaker preference and context.",
  "es":"Formal usted and informal tú vary by region and relationship.",
  "fr":"Use vous in unfamiliar formal settings unless invited to use tu.",
  "de":"Use Sie in formal settings unless informal du is appropriate.",
