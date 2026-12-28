@@ -1,14 +1,15 @@
 from typing import Protocol
 import json
+import os
 from urllib.request import Request, urlopen
 
 class Provider(Protocol):
     def reply(self, messages: list[dict[str, str]]) -> str: ...
 
 class OllamaProvider:
-    def __init__(self, model="qwen3:4b", base_url="http://127.0.0.1:11434"):
-        self.model = model
-        self.base_url = base_url.rstrip("/")
+    def __init__(self, model=None, base_url=None):
+        self.model = model or os.getenv('SPEAKING_LOOP_MODEL','qwen3:4b')
+        self.base_url = (base_url or os.getenv("SPEAKING_LOOP_OLLAMA_URL","http://127.0.0.1:11434")).rstrip("/")
 
     def reply(self, messages):
         request = Request(self.base_url + "/api/chat",
