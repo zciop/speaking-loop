@@ -32,3 +32,12 @@ def messages(profile, character, context, utterance):
     target = LANGUAGES[profile.target][0]
     return [{"role":"system","content":f"You are {PERSONAS[character]['name']}, a fictional language learning partner. Style: {PERSONAS[character]['style']}. Goal: {PERSONAS[character]['goal']}. {CHARACTERS[character]} Never imply a real human relationship. Target language: {target}. Explanation language code: {profile.native}. Scenario: {context}. Never claim to have measured pronunciation from text."},
             {"role":"user","content":utterance}]
+
+def story_direction(character,context,choices):
+    from speaking_loop.journey import CHOICES
+    choice=choices.get(context)
+    if choice not in CHOICES.get(context,()):
+        return ""
+    objective=choice.replace("_"," ")
+    approaches={"tutor":"Teach the selected objective, then ask for an independent attempt.","friend":"Respond casually and invite a natural follow-up.","roleplay":"Play the scenario counterpart and introduce one plausible complication.","interviewer":"Ask for a concise response and one clarification.","coach":"Ask the learner to attempt the objective before giving feedback."}
+    return f"Current fictional branch objective: {objective}. {approaches[character]} Keep the selected objective distinct from other branches; never claim completion without evidence."
