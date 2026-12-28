@@ -13,3 +13,5 @@ Provisional gates: complete unique seed set, accuracy and positive recall >=85%,
 No live result is claimed by fixture tests. Native review, held-out cases, repeated runs and real learner validation remain required before release.
 
 Use `--checkpoint transfer-checkpoint.json` to save after each case and resume with the same command. Execution errors are retried; completed cases are retained. Use a fresh checkpoint after changing model weights, prompt or evaluator code, even when the model name is unchanged. Keep checkpoint and output paths distinct. Run only one process per checkpoint.
+
+The CLI checks Ollama's installed model list before running and records the model digest and evaluator/runner source hashes. Connection or model lookup failures exit 2 without running the benchmark. This does not prove inference quality or detect a model changed during a run.
