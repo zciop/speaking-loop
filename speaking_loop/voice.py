@@ -4,7 +4,7 @@ from pathlib import Path
 from functools import lru_cache
 from threading import Lock
 
-LANGUAGE_CODES={"es":"es","fr":"fr","de":"de","ko":"ko","en":"en","ja":"ja","zh-Hans":"zh","zh-Hant":"zh"}
+LANGUAGE_CODES={"vi":"vi","th":"th","es":"es","fr":"fr","de":"de","ko":"ko","en":"en","ja":"ja","zh-Hans":"zh","zh-Hant":"zh"}
 MAX_BYTES=8*1024*1024
 _lock=Lock()
 
