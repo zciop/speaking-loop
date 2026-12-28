@@ -17,7 +17,7 @@ class ApiTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_languages(self):
-        self.assertEqual(len(self.client.get("/languages").json()), 8)
+        self.assertEqual(len(self.client.get("/languages").json()), 10)
 
     def test_transfer(self):
         data = dict(learner_id="demo", native="ko", target="ja", skill="request", context="restaurant", success=True)
