@@ -10,12 +10,12 @@ class Conversations:
                 character TEXT NOT NULL, context TEXT NOT NULL,
                 utterance TEXT NOT NULL, reply TEXT NOT NULL)""")
 
-    def history(self,profile,character,context):
+    def history(self,profile,character,context,limit=6):
         with closing(sqlite3.connect(self.path)) as db:
             rows=db.execute("""SELECT utterance,reply FROM conversations
                 WHERE learner=? AND target=? AND character=? AND context=?
-                ORDER BY id DESC LIMIT 6""",
-                (profile.learner_id,profile.target,character,context)).fetchall()
+                ORDER BY id DESC LIMIT ?""",
+                (profile.learner_id,profile.target,character,context,max(1,min(limit,12)))).fetchall()
         return [message for user,assistant in reversed(rows)
                 for message in ({"role":"user","content":user},{"role":"assistant","content":assistant})]
 
@@ -32,4 +32,4 @@ class Conversations:
     def relationship(self,profile,character):
         with closing(sqlite3.connect(self.path)) as db:
             count,contexts=db.execute("SELECT COUNT(*),COUNT(DISTINCT context) FROM conversations WHERE learner=? AND target=? AND character=?",(profile.learner_id,profile.target,character)).fetchone()
-        return {"conversation_turns":count,"contexts":contexts,"stage":"returning" if count>=3 else "introduced" if count else "new","source":"actual_saved_turns"}
+        return {"conversation_turns":count,"contexts":contexts,"stage":"established" if count>=10 and contexts>=3 else "returning" if count>=3 else "introduced" if count else "new","source":"actual_saved_turns"}
