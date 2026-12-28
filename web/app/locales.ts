@@ -859,3 +859,11 @@ export const voiceLabels:Record<string,string[]>={
     "เล่นเสียงไม่สำเร็จ"
   ]
 };
+
+// Fail the build on incomplete locale tables rather than silently showing missing labels.
+const localeTables=[ui,workspace,controls,situations,learning,evaluation,voiceLabels];
+for(const table of localeTables){
+ for(const locale of Object.keys(ui)){
+  if(!table[locale]||table[locale].length!==table.ko.length||table[locale].some(value=>!value.trim()))throw new Error('Incomplete locale table: '+locale);
+ }
+}
