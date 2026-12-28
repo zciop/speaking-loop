@@ -1,4 +1,4 @@
-from speaking_loop.lessons import lesson
+from speaking_loop.lessons import lesson, SKILL_CONTEXTS
 
 CULTURE={
  "vi":"Address terms depend on relationship, age and context.",
@@ -14,13 +14,18 @@ CULTURE={
 }
 
 def next_activity(profile,summary):
-    skill=next((s for s in summary["skills"] if s["skill"]=="polite_request"),None)
-    if skill is None:
-        context,reason="restaurant","introduce"
-    elif skill["review_due"]:
-        context,reason="restaurant","review_due"
-    elif not skill["transfer_observed"]:
-        context,reason="hotel","transfer_practice"
-    else:
-        return {"status":"starter_complete","next_review":skill["due_at"],"culture":CULTURE[profile.target]}
+    known={s["skill"]:s for s in summary["skills"]}
+    for skill,contexts in SKILL_CONTEXTS.items():
+        s=known.get(skill)
+        if s and s["review_due"]:
+            return activity(profile,contexts[0],"review_due")
+    for skill,contexts in SKILL_CONTEXTS.items():
+        s=known.get(skill)
+        if not s:
+            return activity(profile,contexts[0],"introduce")
+        if not s["transfer_observed"]:
+            return activity(profile,contexts[1],"transfer_practice")
+    return {"status":"starter_complete","next_review":min(known[k]["due_at"] for k in SKILL_CONTEXTS),"culture":CULTURE[profile.target]}
+
+def activity(profile,context,reason):
     return {"status":"activity","reason":reason,"lesson":lesson(profile.target,context),"culture":CULTURE[profile.target]}
