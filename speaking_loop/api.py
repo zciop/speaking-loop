@@ -59,7 +59,7 @@ def review(body: Learner):
         memory.close()
 
 from speaking_loop.lessons import lesson
-from speaking_loop.characters import CHARACTERS, messages, PERSONAS, relationship_guidance
+from speaking_loop.characters import CHARACTERS, messages, PERSONAS, relationship_guidance, story_direction
 from speaking_loop.providers import OllamaProvider, FixtureProvider
 from urllib.error import URLError
 from speaking_loop.conversations import Conversations
@@ -99,6 +99,9 @@ def chat(body: Chat):
             relationship = history.relationship(body.profile(),body.character)
             prompt[0]['content'] += '\n' + relationship_guidance(relationship['conversation_turns'],relationship['contexts'])
             choices = Journey(DB_PATH).state(body.profile(),body.character)
+            direction=story_direction(body.character,body.context,choices)
+            if direction:
+                prompt[0]["content"] += "\\n" + direction
             if choices:
                 prompt[0]["content"] += " Prior fictional story choices: " + str(choices)
             prompt = prompt[:1] + history.history(body.profile(), body.character, body.context) + prompt[1:]
