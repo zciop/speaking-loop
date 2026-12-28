@@ -25,4 +25,11 @@ class TransferEvidence:
     def summary(self,p):
         with closing(sqlite3.connect(self.path)) as db:
             rows=db.execute("SELECT skill,outcome,COUNT(*) FROM transfer_trials WHERE learner=? AND target=? GROUP BY skill,outcome",(p.learner_id,p.target)).fetchall()
-        return {"results":[{"skill":s,"outcome":o,"count":n} for s,o,n in rows],"validated":False,"scope":"novel_scenario_text_trials_not_proficiency"}
+        grouped={}
+        for task_id,outcome,count in rows:
+            skill=transfer_task(task_id)["skill"]
+            entry=grouped.setdefault(skill,{"skill":skill,"demonstrated":0,"needs_practice":0,"uncertain":0,"successful_tasks":[]})
+            entry[outcome]+=count
+            if outcome=="demonstrated":
+                entry["successful_tasks"].append(task_id)
+        return {"skills":list(grouped.values()),"results":[{"skill":s,"outcome":o,"count":n} for s,o,n in rows],"validated":False,"scope":"novel_scenario_text_trials_not_proficiency"}
