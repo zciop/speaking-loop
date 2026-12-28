@@ -7,10 +7,11 @@ class Broken:
 class EvalTests(unittest.TestCase):
     def test_coverage(self):
         rows=list(cases())
-        self.assertEqual(len(rows),20)
+        self.assertEqual(len(rows),60)
         self.assertEqual({r["target"] for r in rows},set(LANGUAGES))
-        self.assertEqual(len({r["id"] for r in rows}),20)
+        self.assertEqual(len({r["id"] for r in rows}),60)
+        self.assertEqual(len({(r["target"],r["skill"]) for r in rows}),30)
     def test_errors(self):
         result=run(Broken())
         self.assertEqual(result["matches"],0)
-        self.assertEqual(result["outcomes"],{"execution_error":20})
+        self.assertEqual(result["outcomes"],{"execution_error":60})
