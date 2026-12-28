@@ -418,3 +418,9 @@ def assess_transfer(body:TransferRequest):
 @app.post("/transfer/summary")
 def transfer_summary(body:Learner):
     return TransferEvidence(DB_PATH).summary(body.profile())
+
+from speaking_loop.pronunciation_guides import guide
+@app.get("/voice/guide/{target}")
+def pronunciation_guide(target:str):
+    try: return guide(target)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
