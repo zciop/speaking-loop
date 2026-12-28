@@ -1,6 +1,9 @@
 from speaking_loop.lessons import lesson
 
 CULTURE={
+ "es":"Formal usted and informal tú vary by region and relationship.",
+ "fr":"Use vous in unfamiliar formal settings unless invited to use tu.",
+ "de":"Use Sie in formal settings unless informal du is appropriate.",
  "ko":"Choose speech level according to relationship and setting.",
  "en":"Polite requests vary with formality and local convention.",
  "ja":"Consider relationship and setting when choosing polite forms.",
