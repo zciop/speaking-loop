@@ -424,3 +424,19 @@ from speaking_loop.pronunciation_guides import guide
 def pronunciation_guide(target:str):
     try: return guide(target)
     except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+
+from speaking_loop.voice_compare import compare as compare_voice
+@app.post("/voice/compare")
+async def voice_compare(request:Request):
+    import struct
+    from starlette.concurrency import run_in_threadpool
+    data=bytearray()
+    async for chunk in request.stream():
+        if len(data)+len(chunk)>16*1024*1024+4: raise HTTPException(413,"Audio too large")
+        data.extend(chunk)
+    if len(data)<4: raise HTTPException(422,"Missing reference length")
+    size=struct.unpack(">I",data[:4])[0]
+    if not 0<size<len(data)-4 or size>8*1024*1024 or len(data)-4-size>8*1024*1024:
+        raise HTTPException(422,"Invalid audio lengths")
+    try: return await run_in_threadpool(compare_voice,bytes(data[4:4+size]),bytes(data[4+size:]))
+    except (ValueError,EOFError) as exc: raise HTTPException(422,"Invalid WAV audio") from exc
