@@ -736,3 +736,126 @@ export const evaluation:Record<string,string[]>={
     "ผลประเมินเบื้องต้นจาก AI ไม่ใช่คะแนนภาษาที่ได้รับการรับรอง"
   ]
 };
+
+export const voiceLabels:Record<string,string[]>={
+  "ko": [
+    "예문 그대로 따라 말하기",
+    "마이크 시작",
+    "녹음 종료",
+    "예문 듣기",
+    "듣는 중",
+    "인식 중",
+    "마이크를 사용할 수 없습니다",
+    "음성이 감지되지 않았습니다",
+    "인식 완료 · 발음 평가는 아님",
+    "음성 재생 실패"
+  ],
+  "en": [
+    "Repeat the example exactly",
+    "Start microphone",
+    "Stop recording",
+    "Listen to example",
+    "Listening",
+    "Transcribing",
+    "Microphone unavailable",
+    "No speech detected",
+    "Transcribed · not a pronunciation assessment",
+    "Audio playback failed"
+  ],
+  "ja": [
+    "例文をそのまま復唱",
+    "マイク開始",
+    "録音終了",
+    "例文を聞く",
+    "聞き取り中",
+    "文字起こし中",
+    "マイクを使用できません",
+    "音声が検出されませんでした",
+    "認識完了・発音評価ではありません",
+    "音声再生に失敗しました"
+  ],
+  "zh-Hans": [
+    "跟读例句",
+    "启动麦克风",
+    "结束录音",
+    "听例句",
+    "正在聆听",
+    "正在转写",
+    "麦克风不可用",
+    "未检测到语音",
+    "识别完成 · 非发音评估",
+    "音频播放失败"
+  ],
+  "zh-Hant": [
+    "跟讀例句",
+    "啟動麥克風",
+    "結束錄音",
+    "聽例句",
+    "正在聆聽",
+    "正在轉錄",
+    "麥克風無法使用",
+    "未偵測到語音",
+    "辨識完成 · 非發音評估",
+    "音訊播放失敗"
+  ],
+  "es": [
+    "Repetir el ejemplo",
+    "Activar micrófono",
+    "Detener grabación",
+    "Escuchar ejemplo",
+    "Escuchando",
+    "Transcribiendo",
+    "Micrófono no disponible",
+    "No se detectó voz",
+    "Transcrito · no evalúa pronunciación",
+    "Error de reproducción"
+  ],
+  "fr": [
+    "Répéter l’exemple",
+    "Activer le microphone",
+    "Arrêter l’enregistrement",
+    "Écouter l’exemple",
+    "Écoute en cours",
+    "Transcription en cours",
+    "Microphone indisponible",
+    "Aucune voix détectée",
+    "Transcrit · sans évaluation de prononciation",
+    "Échec de lecture audio"
+  ],
+  "de": [
+    "Beispiel nachsprechen",
+    "Mikrofon starten",
+    "Aufnahme beenden",
+    "Beispiel anhören",
+    "Hört zu",
+    "Transkription läuft",
+    "Mikrofon nicht verfügbar",
+    "Keine Sprache erkannt",
+    "Transkribiert · keine Aussprachebewertung",
+    "Audiowiedergabe fehlgeschlagen"
+  ],
+  "vi": [
+    "Lặp lại câu mẫu",
+    "Bật micrô",
+    "Dừng ghi âm",
+    "Nghe câu mẫu",
+    "Đang nghe",
+    "Đang chuyển thành văn bản",
+    "Không thể dùng micrô",
+    "Không phát hiện giọng nói",
+    "Đã nhận dạng · không đánh giá phát âm",
+    "Không phát được âm thanh"
+  ],
+  "th": [
+    "พูดตามตัวอย่าง",
+    "เปิดไมโครโฟน",
+    "หยุดบันทึก",
+    "ฟังตัวอย่าง",
+    "กำลังฟัง",
+    "กำลังถอดเสียง",
+    "ไม่สามารถใช้ไมโครโฟน",
+    "ไม่พบเสียงพูด",
+    "ถอดเสียงแล้ว · ไม่ใช่การประเมินการออกเสียง",
+    "เล่นเสียงไม่สำเร็จ"
+  ]
+};
