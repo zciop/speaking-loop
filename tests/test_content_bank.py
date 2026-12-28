@@ -7,7 +7,7 @@ class ContentBankTests(unittest.TestCase):
         for target in LANGUAGES:
             for context in CONTEXTS:
                 items=practice_bank(target,context)["items"]
-                self.assertEqual(len({x["text"] for x in items}),3)
+                self.assertEqual(len({x["text"] for x in items}),4,(target,context))
                 self.assertTrue(all(x["text"].strip() for x in items))
                 count+=len(items)
-        self.assertEqual(count,180)
+        self.assertEqual(count,240)
