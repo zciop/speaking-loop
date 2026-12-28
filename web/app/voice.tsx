@@ -15,7 +15,8 @@ async function pcm(blob:Blob){
  }finally{await ac.close()}
 }
 type Pitch={prosody?:{status:string,median_hz?:number,range_semitones?:number},pitch:{seconds:number,hz:number}[],quality:{duration_seconds:number,rms_dbfs:number|null,clipping_fraction:number}};
-export default function Voice({target,onTranscript,text}:{target:string,onTranscript:(s:string)=>void,text:string}){
+export default function Voice({target,onTranscript,text,token=''}:{token?:string,target:string,onTranscript:(s:string)=>void,text:string}){
+ const auth:Record<string,string>=token?{Authorization:'Bearer '+token}:{};
  const [repeat,Q]=useState(false),[alignment,L]=useState<{operation:string,expected:string,recognized:string}[]>([]);
  const [pitch,P]=useState<Pitch|null>(null),[analysis,A]=useState('');
  const [status,S]=useState(''),[recording,R]=useState(false);
@@ -27,8 +28,8 @@ export default function Voice({target,onTranscript,text}:{target:string,onTransc
   try{const media=await navigator.mediaDevices.getUserMedia({audio:true});if(!alive.current){media.getTracks().forEach(t=>t.stop());return}stream.current=media;const recorder=new MediaRecorder(media);rec.current=recorder;const chunks:Blob[]=[];
    recorder.ondataavailable=e=>chunks.push(e.data);
    recorder.onstop=async()=>{if(timer.current)clearTimeout(timer.current);media.getTracks().forEach(t=>t.stop());R(false);S('인식 중');const blob=new Blob(chunks,{type:recorder.mimeType});
-   const pitchJob=(async()=>{try{const wav=await pcm(blob);const r=await fetch('/backend/voice/pitch',{method:'POST',body:wav});if(!r.ok)throw Error();const x=await r.json();if(!alive.current)return;P(x);A('피치 추출 완료')}catch{A('피치 분석을 사용할 수 없습니다')}})();
-   try{const response=await fetch('/backend/voice/transcribe/'+target,{method:'POST',body:blob});if(!response.ok)throw Error('음성 인식 서버를 확인하세요');const data=await response.json();if(!alive.current)return;if(data.transcript){onTranscript(data.transcript);if(repeat&&text){const r=await fetch('/backend/voice/repetition',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,reference:text,transcript:data.transcript})});if(r.ok)L((await r.json()).alignment)}}S(data.transcript?'인식 완료 · 발음 평가는 아님':'음성이 감지되지 않았습니다')}catch(e){if(alive.current)S(String(e))}finally{await pitchJob;locked.current=false;if(alive.current)F(false)}};
+   const pitchJob=(async()=>{try{const wav=await pcm(blob);const r=await fetch('/backend/voice/pitch',{method:'POST',headers:auth,body:wav});if(!r.ok)throw Error();const x=await r.json();if(!alive.current)return;P(x);A('피치 추출 완료')}catch{A('피치 분석을 사용할 수 없습니다')}})();
+   try{const response=await fetch('/backend/voice/transcribe/'+target,{method:'POST',headers:auth,body:blob});if(!response.ok)throw Error('음성 인식 서버를 확인하세요');const data=await response.json();if(!alive.current)return;if(data.transcript){onTranscript(data.transcript);if(repeat&&text){const r=await fetch('/backend/voice/repetition',{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({target,reference:text,transcript:data.transcript})});if(r.ok)L((await r.json()).alignment)}}S(data.transcript?'인식 완료 · 발음 평가는 아님':'음성이 감지되지 않았습니다')}catch(e){if(alive.current)S(String(e))}finally{await pitchJob;locked.current=false;if(alive.current)F(false)}};
    recorder.start();R(true);S('듣는 중');timer.current=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},55000);
   }catch(e){stream.current?.getTracks().forEach(t=>t.stop());locked.current=false;F(false);S('마이크를 사용할 수 없습니다')}
  }
