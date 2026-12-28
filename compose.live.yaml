@@ -1,0 +1,13 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.voice
+    environment:
+      SPEAKING_LOOP_PROVIDER: ollama
+      SPEAKING_LOOP_MODEL: ${SPEAKING_LOOP_MODEL:-qwen3:4b}
+      SPEAKING_LOOP_OLLAMA_URL: http://host.docker.internal:11434
+      SPEAKING_LOOP_VOICE: local
+      HF_HOME: /data/models
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
