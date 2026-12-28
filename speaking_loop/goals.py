@@ -19,6 +19,6 @@ class Goals:
             row=db.execute("SELECT goal,level,minutes FROM goals WHERE learner=? AND target=?",(p.learner_id,p.target)).fetchone()
         goal,level,minutes=row or ("travel","starter",10)
         summary=Evidence(self.path).summary(p)
-        activity=next_activity(p,summary)
+        activity=next_activity(p,summary,GOALS[goal])
         guidance={"starter":"Show the example before practice.","guided":"Give a hint before showing the example.","independent":"Attempt without a hint, then review feedback."}[level]
-        return {"goal":goal,"level":level,"minutes":minutes,"preferred_contexts":GOALS[goal],"activity":activity,"guidance":guidance,"scope":"starter_content_self_selected_level","mission":{"context":activity.get("lesson",{}).get("context"),"objective":"Demonstrate the target skill in a different context","completed":False} if activity["status"]=="activity" else None}
+        return {"goal":goal,"level":level,"minutes":minutes,"preferred_contexts":GOALS[goal],"activity":activity,"guidance":guidance,"scope":"starter_content_self_selected_level","mission":{"context":activity.get("lesson",{}).get("context"),"objective":{"introduce":"Practice the new skill","review_due":"Refresh the skill","transfer_practice":"Use the skill in a new context"}[activity["reason"]],"completed":False} if activity["status"]=="activity" else None}
