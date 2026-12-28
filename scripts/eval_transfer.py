@@ -42,10 +42,23 @@ def save_atomic(path,data):
     temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
     temp.replace(path)
 
+def preflight(provider):
+    from urllib.request import urlopen
+    from speaking_loop import transfer_assessment
+    with urlopen(provider.base_url+"/api/tags",timeout=10) as response:
+        models=json.load(response)["models"]
+    model=next((m for m in models if m.get("name")==provider.model or m.get("model")==provider.model),None)
+    if not model or not model.get("digest"):
+        raise ValueError("Requested model or digest unavailable; pull the exact model first")
+    provider.benchmark_identity={"model_digest":model["digest"],
+        "evaluator_sha256":hashlib.sha256(Path(transfer_assessment.__file__).read_bytes()).hexdigest(),
+        "runner_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    return provider.benchmark_identity
+
 def run(provider,checkpoint=None):
     seed=list(cases())
     metadata={"seed_sha256":fingerprint(seed),"model":getattr(provider,"model",None),
-              "provider":type(provider).__name__,"base_url":getattr(provider,"base_url",None)}
+              "provider":type(provider).__name__,"base_url":getattr(provider,"base_url",None),"identity":getattr(provider,"benchmark_identity",None)}
     rows=[]
     if checkpoint and Path(checkpoint).exists():
         saved=json.loads(Path(checkpoint).read_text(encoding="utf-8"))
@@ -89,7 +102,14 @@ if __name__=="__main__":
     parser.add_argument("--strict",action="store_true")
     parser.add_argument("--checkpoint",type=Path)
     args=parser.parse_args()
-    report=run(OllamaProvider(),checkpoint=args.checkpoint)
+    if args.output and args.checkpoint and args.output.resolve()==args.checkpoint.resolve():
+        parser.error("Output and checkpoint must be distinct")
+    provider=OllamaProvider()
+    try:
+        preflight(provider)
+    except (OSError,ValueError,KeyError) as exc:
+        parser.exit(2,f"Model preflight failed: {exc}\n")
+    report=run(provider,checkpoint=args.checkpoint)
     rendered=json.dumps(report,ensure_ascii=False,indent=2)
     if args.output:
         save_atomic(args.output,report)
