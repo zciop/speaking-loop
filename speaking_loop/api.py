@@ -155,7 +155,7 @@ def assess_attempt(body: AssessRequest):
         result=assess(OllamaProvider(),profile,body.context,body.utterance)
     except (URLError,TimeoutError,ValueError,KeyError) as exc:
         raise HTTPException(503,"Assessment unavailable or invalid") from exc
-    recorded=Evidence(DB_PATH).record(profile,task["skill"],body.context,result)
+    recorded=Evidence(DB_PATH).record(profile,task["skill"],body.context,result,utterance=body.utterance)
     return {"status":"assessed","assessment":result.model_dump(),"recorded":recorded,"validated":False}
 
 @app.post("/learning-summary")
