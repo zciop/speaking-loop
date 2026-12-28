@@ -1,0 +1,3 @@
+# Local privacy controls
+
+Set SPEAKING_LOOP_OPERATOR_SECRET to a random secret of at least 32 characters. POST /privacy/export or /privacy/delete with X-Operator-Secret header and learner_id JSON; deletion additionally requires confirm_delete=true. Keep the secret server-side. These endpoints are operator-only, not user authentication. Export and deletion cover known SQLite learner tables, not backups or external model logs. Do not expose the prototype publicly: existing learner endpoints still trust caller-supplied IDs. Public deployment requires authenticated ownership, concurrency controls, retention policy, and end-to-end security tests.
