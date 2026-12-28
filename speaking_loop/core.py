@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 import sqlite3
 
 LANGUAGES = {
+ "vi": ("Vietnamese", ("tones","pronouns","register")),
+ "th": ("Thai", ("tones","script","politeness")),
     "es": ("Spanish", ("gender", "verb_conjugation", "stress")),
     "fr": ("French", ("gender", "liaison", "register")),
     "de": ("German", ("case", "word_order", "register")),
