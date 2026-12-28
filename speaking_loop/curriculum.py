@@ -1,4 +1,4 @@
-from speaking_loop.lessons import lesson, SKILL_CONTEXTS
+from speaking_loop.lessons import lesson, SKILL_CONTEXTS, OPTIONAL_CONTEXTS
 
 CULTURE={
  "vi":"Address terms depend on relationship, age and context.",
@@ -14,7 +14,8 @@ CULTURE={
 }
 
 def next_activity(profile,summary,preferred_contexts=()):
-    ordered=sorted(SKILL_CONTEXTS.items(),key=lambda item:min((preferred_contexts.index(c) for c in item[1] if c in preferred_contexts),default=len(preferred_contexts)))
+    pool={k:tuple(sorted(v+tuple(c for c in preferred_contexts if OPTIONAL_CONTEXTS.get(c)==k),key=lambda c:preferred_contexts.index(c) if c in preferred_contexts else len(preferred_contexts))) for k,v in SKILL_CONTEXTS.items()}
+    ordered=sorted(pool.items(),key=lambda item:min((preferred_contexts.index(c) for c in item[1] if c in preferred_contexts),default=len(preferred_contexts)))
     known={s["skill"]:s for s in summary["skills"]}
     for skill,contexts in ordered:
         s=known.get(skill)
