@@ -25,9 +25,13 @@ EXTRA={
  "th":("อันนี้ราคาเท่าไหร่","ไปสถานีใช้เวลานานเท่าไหร่","ช่วยพูดช้าลงหน่อยได้ไหม","ช่วยอธิบายอีกครั้งได้ไหม"),
 }
 SKILL_CONTEXTS={"polite_request":("restaurant","hotel"),"information_question":("shop","transport"),"clarification":("daily","classroom")}
+OPTIONAL_CONTEXTS=dict(zip(('airport','hospital','cafe','work','friends','phone'),('information_question','polite_request','polite_request','clarification','information_question','clarification')))
+OPTIONAL_EXAMPLES={"ko":["탑승구가 어디예요?","예약 시간을 확인해 주세요.","따뜻한 커피 한 잔 주세요.","이 업무를 다시 설명해 주세요.","다음에 언제 만날까요?","다시 말씀해 주시겠어요?"],"en":["Where is the boarding gate?","Could you confirm my appointment time?","Could I have a hot coffee?","Could you explain this task again?","When shall we meet again?","Could you repeat that, please?"],"ja":["搭乗口はどこですか。","予約時間を確認していただけますか。","温かいコーヒーを一杯お願いします。","この仕事をもう一度説明してください。","次はいつ会いましょうか。","もう一度おっしゃっていただけますか。"],"zh-Hans":["登机口在哪里？","请帮我确认预约时间。","请给我一杯热咖啡。","请再解释一下这项工作。","我们下次什么时候见面？","请您再说一遍。"],"zh-Hant":["登機門在哪裡？","請幫我確認預約時間。","請給我一杯熱咖啡。","請再解釋一下這項工作。","我們下次什麼時候見面？","請您再說一遍。"],"es":["¿Dónde está la puerta de embarque?","¿Puede confirmar la hora de mi cita?","¿Me trae un café caliente?","¿Puede explicar esta tarea otra vez?","¿Cuándo nos vemos otra vez?","¿Podría repetirlo?"],"fr":["Où est la porte d’embarquement ?","Pourriez-vous confirmer l’heure de mon rendez-vous ?","Un café chaud, s’il vous plaît.","Pourriez-vous expliquer cette tâche à nouveau ?","Quand est-ce qu’on se revoit ?","Pourriez-vous répéter, s’il vous plaît ?"],"de":["Wo ist das Abfluggate?","Könnten Sie meine Terminzeit bestätigen?","Einen heißen Kaffee, bitte.","Könnten Sie diese Aufgabe noch einmal erklären?","Wann treffen wir uns wieder?","Könnten Sie das bitte wiederholen?"],"vi":["Cửa lên máy bay ở đâu?","Xin xác nhận giờ hẹn giúp tôi.","Cho tôi một ly cà phê nóng.","Bạn có thể giải thích lại công việc này không?","Khi nào chúng ta gặp lại?","Bạn có thể nhắc lại không?"],"th":["ประตูขึ้นเครื่องอยู่ที่ไหน","ช่วยยืนยันเวลานัดให้หน่อยได้ไหม","ขอกาแฟร้อนหนึ่งแก้ว","ช่วยอธิบายงานนี้อีกครั้งได้ไหม","เราจะเจอกันอีกเมื่อไหร่","ช่วยพูดอีกครั้งได้ไหม"]}
 def lesson(target, context):
     if target not in LESSONS:
         raise ValueError("Unsupported lesson")
+    if context in OPTIONAL_CONTEXTS:
+        return {"target":target,"context":context,"skill":OPTIONAL_CONTEXTS[context],"example":OPTIONAL_EXAMPLES[target][list(OPTIONAL_CONTEXTS).index(context)],"focus":OPTIONAL_CONTEXTS[context]}
     if context in SKILL_CONTEXTS["polite_request"]:
         entry=LESSONS[target]
         return {"target":target,"context":context,"skill":entry["skill"],"example":entry[context],"focus":entry["focus"]}
