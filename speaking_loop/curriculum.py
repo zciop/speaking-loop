@@ -20,7 +20,11 @@ def next_activity(profile,summary,preferred_contexts=()):
     for skill,contexts in ordered:
         s=known.get(skill)
         if s and s["review_due"]:
-            return activity(profile,next((c for c in contexts if c not in s.get("demonstrated_contexts",[])),contexts[0]),"review_due")
+            failed=s.get("practice_needed_contexts",[])
+            chosen=next((c for c in contexts if c in failed),None)
+            if chosen is None:
+                chosen=next((c for c in failed if OPTIONAL_CONTEXTS.get(c)==skill),None)
+            return activity(profile,chosen or next((c for c in contexts if c not in s.get("demonstrated_contexts",[])),contexts[0]),"review_due")
     for skill,contexts in ordered:
         s=known.get(skill)
         if not s:
