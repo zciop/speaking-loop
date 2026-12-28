@@ -28,3 +28,8 @@ class Conversations:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("DELETE FROM conversations WHERE learner=? AND target=?",
                 (profile.learner_id,profile.target))
+
+    def relationship(self,profile,character):
+        with closing(sqlite3.connect(self.path)) as db:
+            count,contexts=db.execute("SELECT COUNT(*),COUNT(DISTINCT context) FROM conversations WHERE learner=? AND target=? AND character=?",(profile.learner_id,profile.target,character)).fetchone()
+        return {"conversation_turns":count,"contexts":contexts,"stage":"returning" if count>=3 else "introduced" if count else "new","source":"actual_saved_turns"}
