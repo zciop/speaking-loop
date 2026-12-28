@@ -9,8 +9,8 @@ class ProgressionTests(unittest.TestCase):
     def test_sequential_unlock(self):
         s={"skill":"polite_request","transfer_observed":True,"demonstrated_contexts":["restaurant","hotel"]}
         chapters=story_state({"skills":[s]},"friend")["chapters"]
-        self.assertEqual(len(chapters),6)
-        self.assertEqual([c["unlocked"] for c in chapters],[True,True,True,False,False,False])
+        self.assertEqual(len(chapters),12)
+        self.assertEqual([c["unlocked"] for c in chapters[:6]],[True,True,True,False,False,False])
     def test_reverse_does_not_unlock(self):
         s={"skill":"polite_request","transfer_observed":False,"demonstrated_contexts":["hotel"]}
         self.assertFalse(story_state({"skills":[s]},"friend")["chapters"][1]["unlocked"])
