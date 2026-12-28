@@ -336,7 +336,7 @@ async def account_guard(request:Request,call_next):
     learner=await run_in_threadpool(Auth(DB_PATH).resolve,token) if token else None
     if not learner:
         return JSONResponse({"detail":"Authentication required"},status_code=401)
-    feature={"/chat":"chat","/assess":"assessment","/challenges/assess":"assessment"}.get(path)
+    feature={"/chat":"chat","/assess":"assessment","/challenges/assess":"assessment","/transfer/assess":"assessment"}.get(path)
     if path.startswith("/voice/transcribe/"): feature="voice"
     if feature and request.method=="POST" and not await run_in_threadpool(Usage(DB_PATH).reserve,learner,feature):
         return JSONResponse({"detail":"Daily request limit reached"},status_code=429)
@@ -394,3 +394,27 @@ def record_expression(body:ExpressionAttempt):
 @app.post("/expressions/review")
 def review_expressions(body:Learner):
     return {"items":ExpressionMemory(DB_PATH).review(body.profile()),"source":"self_report"}
+
+from speaking_loop.transfer_tasks import transfer_task
+from speaking_loop.transfer_assessment import evaluate as evaluate_transfer,TransferEvidence
+class TransferRequest(Learner):
+    skill:str
+    utterance:str=Field(min_length=1,max_length=4000)
+@app.get("/transfer/tasks/{skill}")
+def get_transfer_task(skill:str):
+    try: return transfer_task(skill)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+@app.post("/transfer/assess")
+def assess_transfer(body:TransferRequest):
+    p=body.profile()
+    if os.getenv("SPEAKING_LOOP_PROVIDER")!="ollama":
+        return {"status":"unavailable","validated":False}
+    try:
+        result=evaluate_transfer(OllamaProvider(),p,body.skill,body.utterance)
+        TransferEvidence(DB_PATH).record(p,body.skill,result)
+        return {"status":"assessed","result":result.model_dump(),"validated":False}
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+    except Exception as exc: raise HTTPException(503,"Transfer assessment unavailable") from exc
+@app.post("/transfer/summary")
+def transfer_summary(body:Learner):
+    return TransferEvidence(DB_PATH).summary(body.profile())
