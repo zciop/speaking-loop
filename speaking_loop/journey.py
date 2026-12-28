@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing
 from speaking_loop.characters import CHARACTERS
 
-CHOICES={"restaurant":("ask_menu","ask_recommendation"),"hotel":("ask_towel","ask_directions")}
+CHOICES={"shop":("ask_price","ask_size"),"transport":("ask_duration","ask_route"),"daily":("ask_repeat","ask_slowly"),"classroom":("ask_explanation","ask_example"),"restaurant":("ask_menu","ask_recommendation"),"hotel":("ask_towel","ask_directions")}
 
 class Journey:
     def __init__(self,path):
