@@ -221,3 +221,17 @@ def enroll(body: EnrollmentRequest):
 @app.post("/dashboard")
 def dashboard(body: Learner):
     return Enrollment(DB_PATH).dashboard(body.profile())
+
+from speaking_loop.pitch import pitch_contour
+
+@app.post("/voice/pitch")
+async def voice_pitch(request: Request):
+    audio=bytearray()
+    async for chunk in request.stream():
+        if len(audio)+len(chunk)>MAX_BYTES:
+            raise HTTPException(413,"Audio too large")
+        audio.extend(chunk)
+    try:
+        return await run_in_threadpool(pitch_contour,bytes(audio))
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
