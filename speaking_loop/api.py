@@ -268,3 +268,11 @@ def set_goal(body:GoalRequest):
 @app.post("/goals/plan")
 def goal_plan(body:Learner):
     return Goals(DB_PATH).plan(body.profile())
+
+from speaking_loop.challenges import challenge
+@app.get("/challenges/{target}/{context}/{level}")
+def get_challenge(target:str,context:str,level:str):
+    try:
+        return challenge(target,context,level)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
