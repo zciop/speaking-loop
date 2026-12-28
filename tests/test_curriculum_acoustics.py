@@ -5,7 +5,7 @@ from speaking_loop.acoustics import measure_wav
 
 class CurriculumTests(unittest.TestCase):
     def test_starter(self):
-        for target in ("ko","en","ja","zh-Hans","zh-Hant"):
+        for target in ("ko","en","ja","zh-Hans","zh-Hant","es","fr","de"):
             p=Profile("a","ko",target)
             self.assertEqual(next_activity(p,{"skills":[]})["reason"],"introduce")
     def test_transfer(self):
