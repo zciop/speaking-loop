@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import Voice from './voice';
-const languages=[['es','Español'],['fr','Français'],['de','Deutsch'],['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
+const languages=[['vi','Tiếng Việt'],['th','ภาษาไทย'],['es','Español'],['fr','Français'],['de','Deutsch'],['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
 export default function Page(){
  const [native,N]=useState('ko'),[target,T]=useState('ja'),[context,C]=useState('restaurant'),[character,K]=useState('tutor'),[utterance,U]=useState(''),[result,R]=useState(''),[busy,B]=useState(false);
  const [example,E]=useState(''),[review,V]=useState(''); const [learner,L]=useState('local-demo');
