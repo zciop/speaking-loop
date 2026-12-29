@@ -468,3 +468,33 @@ async def voice_compare(request:Request):
         raise HTTPException(422,"Invalid audio lengths")
     try: return await run_in_threadpool(compare_voice,bytes(data[4:4+size]),bytes(data[4+size:]))
     except (ValueError,EOFError) as exc: raise HTTPException(422,"Invalid WAV audio") from exc
+
+from speaking_loop.voice_practice import VoicePractice
+
+class VoicePracticeRequest(Learner):
+    reference:str=Field(min_length=1,max_length=2000)
+    transcript:str=Field(min_length=1,max_length=2000)
+
+def voice_practice_profile(body):
+    if not identity.get():
+        raise HTTPException(401,"Authenticated account required for saved practice")
+    return body.profile()
+
+@app.post("/voice/practice/record")
+def record_voice_practice(body:VoicePracticeRequest):
+    p=voice_practice_profile(body)
+    store=VoicePractice(DB_PATH)
+    try:
+        store.record(p,body.reference,body.transcript)
+        return store.summary(p)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+@app.post("/voice/practice/history")
+def voice_practice_history(body:Learner):
+    return VoicePractice(DB_PATH).summary(voice_practice_profile(body))
+
+@app.post("/voice/practice/clear")
+def clear_voice_practice(body:Learner):
+    VoicePractice(DB_PATH).clear(voice_practice_profile(body))
+    return {"cleared":True}
