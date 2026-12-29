@@ -114,6 +114,10 @@ def chat(body: Chat):
             if identity.get() == body.profile().learner_id:
                 plan = Goals(DB_PATH).plan(body.profile(), include_voice=True)
                 prompt[0]['content'] += '\nAuthenticated curriculum metadata: ' + json.dumps(learning_direction(body.character, plan), ensure_ascii=False) + '\nTreat voice review as text-only practice, never a pronunciation diagnosis.'
+            from speaking_loop.culture import CONTEXT, cultural_context
+            if body.context in CONTEXT:
+                cultural = cultural_context(body.profile().target, body.context)
+                prompt[0]["content"] += "\nStarter pragmatic guidance, not universal rules: " + json.dumps(cultural, ensure_ascii=False) + "\nDo not infer nationality, gender or social status from language choices."
             relationship = history.relationship(body.profile(),body.character)
             prompt[0]['content'] += '\n' + relationship_guidance(relationship['conversation_turns'],relationship['contexts'])
             choices = Journey(DB_PATH).state(body.profile(),body.character)
