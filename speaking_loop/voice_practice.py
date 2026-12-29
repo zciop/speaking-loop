@@ -30,7 +30,15 @@ class VoicePractice:
         latest={}
         for row in rows:
             latest.setdefault(row["reference"],row)
-        return {"history":rows[:20],"due":[r for r in latest.values() if r["due"]<=now.isoformat()][:20],"scope":"text_only_fixed_interval","pronunciation_score":None}
+        from speaking_loop.pronunciation_guides import guide
+        drills=guide(p.target)["drills"]
+        focus_activity=[]
+        for drill in drills:
+            attempts=[r for r in rows if r["reference"]==drill["text"]]
+            if attempts:
+                focus_activity.append({"focus":drill["focus"],"attempts":len(attempts),
+                    "review_due":latest[drill["text"]]["due"]<=now.isoformat()})
+        return {"focus_activity":focus_activity,"history":rows[:20],"due":[r for r in latest.values() if r["due"]<=now.isoformat()][:20],"scope":"text_only_fixed_interval","pronunciation_score":None}
     def clear(self,p):
         with closing(self.connect()) as db,db:
             db.execute("DELETE FROM voice_practice WHERE learner=? AND target=?",(p.learner_id,p.target))
