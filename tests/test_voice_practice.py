@@ -1,0 +1,32 @@
+from datetime import datetime, timezone, timedelta
+from speaking_loop.core import Profile
+from speaking_loop.voice_practice import VoicePractice
+from speaking_loop.privacy import manage
+
+def test_review_schedule(tmp_path):
+    store=VoicePractice(tmp_path/"voice.db")
+    p=Profile("a","ko","en")
+    now=datetime(2026,1,1,tzinfo=timezone.utc)
+    store.record(p,"hello","hello",now)
+    assert not store.summary(p,now)["due"]
+    assert len(store.summary(p,now+timedelta(days=1))["due"])==1
+    store.record(p,"hello","hello",now+timedelta(days=1))
+    assert not store.summary(p,now+timedelta(days=1))["due"]
+    assert store.summary(p,now)["pronunciation_score"] is None
+
+def test_isolation_and_clear(tmp_path):
+    path=tmp_path/"voice.db"
+    store=VoicePractice(path)
+    a=Profile("a","ko","en")
+    b=Profile("b","ko","en")
+    c=Profile("a","ko","ja")
+    for p in (a,b,c):
+        store.record(p,"hello","hello")
+    store.clear(a)
+    assert not store.summary(a)["history"]
+    assert len(store.summary(b)["history"])==1
+    assert len(store.summary(c)["history"])==1
+    assert len(manage(path,"a")["voice_practice"])==1
+    manage(path,"a",True)
+    assert not store.summary(c)["history"]
+    assert len(store.summary(b)["history"])==1
