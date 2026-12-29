@@ -17,7 +17,7 @@ class Goals:
             raise ValueError("Invalid learning goal")
         with closing(sqlite3.connect(self.path)) as db,db:
             db.execute("INSERT INTO goals VALUES (?,?,?,?,?) ON CONFLICT(learner,target) DO UPDATE SET goal=excluded.goal,level=excluded.level,minutes=excluded.minutes",(p.learner_id,p.target,goal,level,minutes))
-    def plan(self,p):
+    def plan(self,p,include_voice=False):
         with closing(sqlite3.connect(self.path)) as db:
             row=db.execute("SELECT goal,level,minutes FROM goals WHERE learner=? AND target=?",(p.learner_id,p.target)).fetchone()
         goal,level,minutes=row or ("travel","starter",10)
@@ -31,5 +31,10 @@ class Goals:
         if novel is None:
             novel=next((transfer_task(r["task_id"]) for r in trials["latest"] if r["outcome"]=="needs_practice" and transfer_task(r["task_id"])["skill"] in eligible),None)
         follow_up={"kind":"expression_review","item":due[0]} if due else ({"kind":"independent_transfer","task":novel} if novel else None)
+        if include_voice and follow_up is None:
+            from speaking_loop.voice_practice import VoicePractice
+            voice_due=VoicePractice(self.path).summary(p)["due"]
+            if voice_due:
+                follow_up={"kind":"voice_review","reference":voice_due[0]["reference"],"scope":"text_only_fixed_interval"}
         guidance={"starter":"Show the example before practice.","guided":"Give a hint before showing the example.","independent":"Attempt without a hint, then review feedback."}[level]
         return {"follow_up":follow_up,"goal":goal,"level":level,"minutes":minutes,"preferred_contexts":GOALS[goal],"activity":activity,"guidance":guidance,"scope":"starter_content_self_selected_level","mission":{"context":activity.get("lesson",{}).get("context"),"objective":{"introduce":"Practice the new skill","review_due":"Refresh the skill","transfer_practice":"Use the skill in a new context"}[activity["reason"]],"completed":False} if activity["status"]=="activity" else None}
