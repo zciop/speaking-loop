@@ -30,3 +30,16 @@ def test_isolation_and_clear(tmp_path):
     manage(path,"a",True)
     assert not store.summary(c)["history"]
     assert len(store.summary(b)["history"])==1
+
+def test_focus_activity_is_not_a_pronunciation_grade(tmp_path):
+    from speaking_loop.pronunciation_guides import guide
+    store=VoicePractice(tmp_path/"voice.db")
+    p=Profile("a","ko","en")
+    drill=guide("en")["drills"][0]
+    now=datetime(2026,1,1,tzinfo=timezone.utc)
+    store.record(p,drill["text"],"different recognition",now)
+    store.record(p,drill["text"],"another recognition",now)
+    store.record(p,"unrelated phrase","unrelated phrase",now)
+    result=store.summary(p,now+timedelta(days=1))
+    assert result["focus_activity"]==[{"focus":drill["focus"],"attempts":2,"review_due":True}]
+    assert result["pronunciation_score"] is None
