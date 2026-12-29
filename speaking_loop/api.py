@@ -298,12 +298,13 @@ def set_goal(body:GoalRequest):
     store=Goals(DB_PATH)
     try:
         store.set(p,body.goal,body.level,body.minutes)
-        return store.plan(p)
+        return store.plan(p,include_voice=identity.get()==p.learner_id)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
 @app.post("/goals/plan")
 def goal_plan(body:Learner):
-    return Goals(DB_PATH).plan(body.profile())
+    p=body.profile()
+    return Goals(DB_PATH).plan(p,include_voice=identity.get()==p.learner_id)
 
 from speaking_loop.challenges import challenge
 @app.get("/challenges/{target}/{context}/{level}")
