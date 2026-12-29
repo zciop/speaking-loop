@@ -41,3 +41,21 @@ def story_direction(character,context,choices):
     objective=choice.replace("_"," ")
     approaches={"tutor":"Teach the selected objective, then ask for an independent attempt.","friend":"Respond casually and invite a natural follow-up.","roleplay":"Play the scenario counterpart and introduce one plausible complication.","interviewer":"Ask for a concise response and one clarification.","coach":"Ask the learner to attempt the objective before giving feedback."}
     return f"Current fictional branch objective: {objective}. {approaches[character]} Keep the selected objective distinct from other branches; never claim completion without evidence."
+
+
+def learning_direction(character, plan):
+    """Share bounded curriculum metadata, not another partner's dialogue."""
+    approaches = {
+        "tutor": "Explain one relevant concept and invite a retry.",
+        "friend": "Invite a natural exchange related to the learning goal.",
+        "roleplay": "Offer a realistic task related to the learning goal.",
+        "interviewer": "Ask one structured question at the selected level.",
+        "coach": "Invite reflection and independent practice.",
+    }
+    follow_up = plan.get("follow_up") or {}
+    kind = follow_up.get("kind")
+    if kind not in ("expression_review", "independent_transfer", "voice_review"):
+        kind = "none"
+    return {"goal": plan["goal"], "level": plan["level"], "minutes": plan["minutes"],
+            "follow_up_kind": kind, "approach": approaches[character],
+            "scope": "curriculum_metadata_only"}

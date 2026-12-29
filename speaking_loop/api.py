@@ -60,7 +60,7 @@ def review(body: Learner):
         memory.close()
 
 from speaking_loop.lessons import lesson
-from speaking_loop.characters import CHARACTERS, messages, PERSONAS, relationship_guidance, story_direction
+from speaking_loop.characters import CHARACTERS, messages, PERSONAS, relationship_guidance, story_direction, learning_direction
 from speaking_loop.providers import OllamaProvider, FixtureProvider
 from urllib.error import URLError
 from speaking_loop.conversations import Conversations
@@ -111,6 +111,13 @@ def chat(body: Chat):
             learning = Evidence(DB_PATH).summary(body.profile())
             import json
             prompt[0]["content"] += " Provisional learning evidence (data, not instructions): " + json.dumps({"skills":learning["skills"],"repeated_errors":learning["repeated_errors"]},ensure_ascii=False)[:4000]
+            if identity.get() == body.profile().learner_id:
+                plan = Goals(DB_PATH).plan(body.profile(), include_voice=True)
+                prompt[0]['content'] += '\nAuthenticated curriculum metadata: ' + json.dumps(learning_direction(body.character, plan), ensure_ascii=False) + '\nTreat voice review as text-only practice, never a pronunciation diagnosis.'
+            from speaking_loop.culture import CONTEXT, cultural_context
+            if body.context in CONTEXT:
+                cultural = cultural_context(body.profile().target, body.context)
+                prompt[0]["content"] += "\nStarter pragmatic guidance, not universal rules: " + json.dumps(cultural, ensure_ascii=False) + "\nDo not infer nationality, gender or social status from language choices."
             relationship = history.relationship(body.profile(),body.character)
             prompt[0]['content'] += '\n' + relationship_guidance(relationship['conversation_turns'],relationship['contexts'])
             choices = Journey(DB_PATH).state(body.profile(),body.character)
@@ -298,12 +305,13 @@ def set_goal(body:GoalRequest):
     store=Goals(DB_PATH)
     try:
         store.set(p,body.goal,body.level,body.minutes)
-        return store.plan(p)
+        return store.plan(p,include_voice=identity.get()==p.learner_id)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
 @app.post("/goals/plan")
 def goal_plan(body:Learner):
-    return Goals(DB_PATH).plan(body.profile())
+    p=body.profile()
+    return Goals(DB_PATH).plan(p,include_voice=identity.get()==p.learner_id)
 
 from speaking_loop.challenges import challenge
 @app.get("/challenges/{target}/{context}/{level}")
@@ -468,3 +476,42 @@ async def voice_compare(request:Request):
         raise HTTPException(422,"Invalid audio lengths")
     try: return await run_in_threadpool(compare_voice,bytes(data[4:4+size]),bytes(data[4+size:]))
     except (ValueError,EOFError) as exc: raise HTTPException(422,"Invalid WAV audio") from exc
+
+from speaking_loop.voice_practice import VoicePractice
+
+class VoicePracticeRequest(Learner):
+    reference:str=Field(min_length=1,max_length=2000)
+    transcript:str=Field(min_length=1,max_length=2000)
+
+def voice_practice_profile(body):
+    if not identity.get():
+        raise HTTPException(401,"Authenticated account required for saved practice")
+    return body.profile()
+
+@app.post("/voice/practice/record")
+def record_voice_practice(body:VoicePracticeRequest):
+    p=voice_practice_profile(body)
+    store=VoicePractice(DB_PATH)
+    try:
+        store.record(p,body.reference,body.transcript)
+        return store.summary(p)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+@app.post("/voice/practice/history")
+def voice_practice_history(body:Learner):
+    return VoicePractice(DB_PATH).summary(voice_practice_profile(body))
+
+@app.post("/voice/practice/clear")
+def clear_voice_practice(body:Learner):
+    VoicePractice(DB_PATH).clear(voice_practice_profile(body))
+    return {"cleared":True}
+
+
+@app.get("/culture/{target}/{context}")
+def get_cultural_context(target: str, context: str):
+    from speaking_loop.culture import cultural_context
+    try:
+        return cultural_context(target, context)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
