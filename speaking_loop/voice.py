@@ -25,6 +25,7 @@ def transcribe(audio: bytes,target: str):
             segments,info=model().transcribe(str(path),language=LANGUAGE_CODES[target],vad_filter=True)
             if info.duration>60:
                 raise ValueError("Audio exceeds 60 seconds")
-            transcript=" ".join(s.text.strip() for s in segments).strip()
-    return {"transcript":transcript,"status":"recognized" if transcript else "no_speech",
+            spans=[{"start":round(s.start,3),"end":round(s.end,3),"text":s.text.strip()} for s in segments if s.text.strip()]
+            transcript=" ".join(s["text"] for s in spans).strip()
+    return {"segments":spans,"duration_seconds":round(info.duration,3),"transcript":transcript,"status":"recognized" if transcript else "no_speech",
             "pronunciation_score":None,"assessment":"transcription_only"}
