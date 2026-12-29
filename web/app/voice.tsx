@@ -16,7 +16,7 @@ async function pcm(blob:Blob){
  }finally{await ac.close()}
 }
 type Pitch={prosody?:{status:string,median_hz?:number,range_semitones?:number},pitch:{seconds:number,hz:number}[],quality:{duration_seconds:number,rms_dbfs:number|null,clipping_fraction:number}};
-export default function Voice({target,onTranscript,text,token='',locale='ko',learner='',native='ko'}:{locale?:string,token?:string,learner?:string,native?:string,target:string,onTranscript:(s:string)=>void,text:string}){
+export default function Voice({target,onTranscript,text,token='',locale='ko',learner='',native='ko',reviewReference=''}:{reviewReference?:string,locale?:string,token?:string,learner?:string,native?:string,target:string,onTranscript:(s:string)=>void,text:string}){
  const [history,SetHistory]=useState<{target:string,reference:string,transcript:string,at:number}[]>([]);
  useEffect(()=>{SetHistory([])},[token,target]);
  const [saved,SetSaved]=useState<{history:{reference:string,transcript:string}[],due:{reference:string}[],focus_activity?:{focus:string,attempts:number,review_due:boolean}[]}|null>(null),[optIn,SetOptIn]=useState(false),[saveStatus,SetSaveStatus]=useState(''),[reviewText,SetReviewText]=useState('');
@@ -35,6 +35,7 @@ export default function Voice({target,onTranscript,text,token='',locale='ko',lea
  const vl=voiceLabels[locale]||voiceLabels.ko;
  const auth:Record<string,string>=token?{Authorization:'Bearer '+token}:{};
  const [repeat,Q]=useState(false),[alignment,L]=useState<{operation:string,expected:string,recognized:string}[]>([]);
+ useEffect(()=>{if(reviewReference){SetReviewText(reviewReference);Q(true)}},[reviewReference]);
  const [timing,SetTiming]=useState<{recognized_span_seconds?:number,inter_segment_gaps_seconds?:number[],scope:string}|null>(null);
  const [segments,SetSegments]=useState<{start:number,end:number,text:string}[]>([]);
  const [pitch,P]=useState<Pitch|null>(null),[analysis,A]=useState('');
