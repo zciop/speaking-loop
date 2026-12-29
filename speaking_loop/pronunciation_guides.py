@@ -10,7 +10,19 @@ GUIDES={
 "vi":("lexical tones","Use a reference from the same regional variety."),
 "th":("tones and vowel length","Listen separately for vowel length and tone.")
 }
+DRILLS={
+"ko":[("받침","밤 / 밥"),("연음","옷이 / 꽃이")],
+"en":[("word stress","REcord / reCORD"),("vowel contrast","ship / sheep")],
+"ja":[("mora timing","おばさん / おばあさん"),("gemination","きて / きって")],
+"zh-Hans":[("lexical tones","妈 / 麻 / 马 / 骂"),("tone sequence","你好 / 很好")],
+"zh-Hant":[("lexical tones","媽 / 麻 / 馬 / 罵"),("tone sequence","你好 / 很好")],
+"es":[("word stress","papa / papá"),("tap and trill","pero / perro")],
+"fr":[("nasal vowel contrast","beau / bon"),("liaison","les amis")],
+"de":[("vowel length","Stadt / Staat"),("vowel contrast","bitte / biete")],
+"vi":[("lexical tones","ma / má / mà / mả / mã / mạ"),("regional reference","xin chào")],
+"th":[("lexical tones","มา / ม้า / หมา"),("vowel length","มัน / มาน")]
+}
 def guide(target):
     if target not in GUIDES: raise ValueError("Unsupported language")
     focus,instruction=GUIDES[target]
-    return {"target":target,"focus":focus,"instruction":instruction,"scope":"practice_guidance_only","score":None}
+    return {"target":target,"focus":focus,"instruction":instruction,"drills":[{"id":f"{target}-{i+1}","focus":axis,"text":sample} for i,(axis,sample) in enumerate(DRILLS[target])],"scope":"practice_guidance_only","score":None}
