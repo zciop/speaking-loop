@@ -502,3 +502,12 @@ def voice_practice_history(body:Learner):
 def clear_voice_practice(body:Learner):
     VoicePractice(DB_PATH).clear(voice_practice_profile(body))
     return {"cleared":True}
+
+
+@app.get("/culture/{target}/{context}")
+def get_cultural_context(target: str, context: str):
+    from speaking_loop.culture import cultural_context
+    try:
+        return cultural_context(target, context)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
