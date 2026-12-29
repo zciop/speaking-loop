@@ -43,3 +43,28 @@ def test_focus_activity_is_not_a_pronunciation_grade(tmp_path):
     result=store.summary(p,now+timedelta(days=1))
     assert result["focus_activity"]==[{"focus":drill["focus"],"attempts":2,"review_due":True}]
     assert result["pronunciation_score"] is None
+
+def test_concurrent_records_and_retention(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    store=VoicePractice(tmp_path/"voice.db")
+    p=Profile("a","ko","en")
+    other=Profile("b","ko","en")
+    store.record(other,"private","private")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda i:store.record(p,"phrase "+str(i),"recognized"),range(220)))
+    assert len(store.summary(p)["history"])==20
+    assert len(manage(store.path,"a")["voice_practice"])==200
+    assert len(store.summary(other)["history"])==1
+
+def test_concurrent_clear_and_record_isolation(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    store=VoicePractice(tmp_path/"voice.db")
+    p=Profile("a","ko","en")
+    other=Profile("b","ko","en")
+    store.record(other,"private","private")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs=[pool.submit(store.record,p,"hello","hello"),pool.submit(store.clear,p)]
+        for job in jobs:
+            job.result()
+    assert len(store.summary(p)["history"]) in (0,1)
+    assert len(store.summary(other)["history"])==1
