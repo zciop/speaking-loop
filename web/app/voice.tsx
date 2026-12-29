@@ -16,7 +16,7 @@ async function pcm(blob:Blob){
  }finally{await ac.close()}
 }
 type Pitch={prosody?:{status:string,median_hz?:number,range_semitones?:number},pitch:{seconds:number,hz:number}[],quality:{duration_seconds:number,rms_dbfs:number|null,clipping_fraction:number}};
-export default function Voice({target,onTranscript,text,token='',locale='ko',learner='',native='ko',reviewReference=''}:{reviewReference?:string,locale?:string,token?:string,learner?:string,native?:string,target:string,onTranscript:(s:string)=>void,text:string}){
+export default function Voice({target,onTranscript,text,token='',locale='ko',learner='',native='ko',reviewReference='',reviewNonce=0,onPracticeChanged}:{reviewReference?:string,reviewNonce?:number,onPracticeChanged?:()=>void,locale?:string,token?:string,learner?:string,native?:string,target:string,onTranscript:(s:string)=>void,text:string}){
  const [history,SetHistory]=useState<{target:string,reference:string,transcript:string,at:number}[]>([]);
  useEffect(()=>{SetHistory([])},[token,target]);
  const [saved,SetSaved]=useState<{history:{reference:string,transcript:string}[],due:{reference:string}[],focus_activity?:{focus:string,attempts:number,review_due:boolean}[]}|null>(null),[optIn,SetOptIn]=useState(false),[saveStatus,SetSaveStatus]=useState(''),[reviewText,SetReviewText]=useState('');
@@ -27,7 +27,7 @@ export default function Voice({target,onTranscript,text,token='',locale='ko',lea
  }
  const [savingBusy,SetSavingBusy]=useState(false);const savingLock=useRef(false);
  async function loadSaved(){if(savingLock.current||locked.current)return;savingLock.current=true;SetSavingBusy(true);try{SetSaved(await practiceApi('history'));SetSaveStatus('')}catch{SetSaveStatus('기록 조회 실패')}finally{savingLock.current=false;if(alive.current)SetSavingBusy(false)}}
- async function clearSaved(){if(savingLock.current||locked.current)return;savingLock.current=true;SetSavingBusy(true);try{await practiceApi('clear');SetSaved(null);SetReviewText('');SetSaveStatus('저장 기록 삭제 완료')}catch{SetSaveStatus('기록 삭제 실패')}finally{savingLock.current=false;if(alive.current)SetSavingBusy(false)}}
+ async function clearSaved(){if(savingLock.current||locked.current)return;savingLock.current=true;SetSavingBusy(true);try{await practiceApi('clear');SetSaved(null);SetReviewText('');SetSaveStatus('저장 기록 삭제 완료');onPracticeChanged?.()}catch{SetSaveStatus('기록 삭제 실패')}finally{savingLock.current=false;if(alive.current)SetSavingBusy(false)}}
  const [drills,SetDrills]=useState<{id:string,focus:string,text:string}[]>([]),[selected,SetSelected]=useState('');
  const practiceText=reviewText||drills.find(d=>d.id===selected)?.text||text;
  useEffect(()=>{let active=true;SetDrills([]);SetSelected('');fetch('/backend/voice/guide/'+target,{headers:token?{Authorization:'Bearer '+token}:{}}).then(r=>r.ok?r.json():null).then(d=>{if(active&&d)SetDrills(d.drills||[])}).catch(()=>{});return()=>{active=false}},[target,token]);
@@ -35,7 +35,7 @@ export default function Voice({target,onTranscript,text,token='',locale='ko',lea
  const vl=voiceLabels[locale]||voiceLabels.ko;
  const auth:Record<string,string>=token?{Authorization:'Bearer '+token}:{};
  const [repeat,Q]=useState(false),[alignment,L]=useState<{operation:string,expected:string,recognized:string}[]>([]);
- useEffect(()=>{if(reviewReference){SetReviewText(reviewReference);Q(true)}},[reviewReference]);
+ useEffect(()=>{if(reviewReference){SetReviewText(reviewReference);Q(true)}},[reviewReference,reviewNonce]);
  const [timing,SetTiming]=useState<{recognized_span_seconds?:number,inter_segment_gaps_seconds?:number[],scope:string}|null>(null);
  const [segments,SetSegments]=useState<{start:number,end:number,text:string}[]>([]);
  const [pitch,P]=useState<Pitch|null>(null),[analysis,A]=useState('');
@@ -49,7 +49,7 @@ export default function Voice({target,onTranscript,text,token='',locale='ko',lea
    recorder.ondataavailable=e=>chunks.push(e.data);
    recorder.onstop=async()=>{if(timer.current)clearTimeout(timer.current);media.getTracks().forEach(t=>t.stop());R(false);S(vl[5]);const blob=new Blob(chunks,{type:recorder.mimeType});
    const pitchJob=(async()=>{try{const wav=await pcm(blob);if(!alive.current)return;SetLearnerAudio(wav);const r=await fetch('/backend/voice/pitch',{method:'POST',headers:auth,body:wav});if(!r.ok)throw Error();const x=await r.json();if(!alive.current)return;P(x);A('피치 추출 완료')}catch{A('피치 분석을 사용할 수 없습니다')}})();
-   try{const response=await fetch('/backend/voice/transcribe/'+target,{method:'POST',headers:auth,body:blob});if(!response.ok)throw Error('음성 인식 서버를 확인하세요');const data=await response.json();if(!alive.current)return;SetSegments(Array.isArray(data.segments)?data.segments:[]);SetTiming(data.timing||null);if(data.transcript){onTranscript(data.transcript);if(repeat&&practiceText){if(optIn&&token&&learner){try{const x=await practiceApi('record',{reference:practiceText,transcript:data.transcript});if(alive.current){SetSaved(x);SetSaveStatus('연습 기록 저장 완료')}}catch{if(alive.current)SetSaveStatus('저장 실패 · 이번 화면에만 기록')}}SetHistory(previous=>[{target,reference:practiceText,transcript:data.transcript,at:Date.now()},...previous].slice(0,20));const r=await fetch('/backend/voice/repetition',{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({target,reference:practiceText,transcript:data.transcript})});if(r.ok)L((await r.json()).alignment)}}S(data.transcript?vl[8]:vl[7])}catch(e){if(alive.current)S(String(e))}finally{await pitchJob;locked.current=false;if(alive.current)F(false)}};
+   try{const response=await fetch('/backend/voice/transcribe/'+target,{method:'POST',headers:auth,body:blob});if(!response.ok)throw Error('음성 인식 서버를 확인하세요');const data=await response.json();if(!alive.current)return;SetSegments(Array.isArray(data.segments)?data.segments:[]);SetTiming(data.timing||null);if(data.transcript){onTranscript(data.transcript);if(repeat&&practiceText){if(optIn&&token&&learner){try{const x=await practiceApi('record',{reference:practiceText,transcript:data.transcript});if(alive.current){SetSaved(x);SetSaveStatus('연습 기록 저장 완료');onPracticeChanged?.()}}catch{if(alive.current)SetSaveStatus('저장 실패 · 이번 화면에만 기록')}}SetHistory(previous=>[{target,reference:practiceText,transcript:data.transcript,at:Date.now()},...previous].slice(0,20));const r=await fetch('/backend/voice/repetition',{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({target,reference:practiceText,transcript:data.transcript})});if(r.ok)L((await r.json()).alignment)}}S(data.transcript?vl[8]:vl[7])}catch(e){if(alive.current)S(String(e))}finally{await pitchJob;locked.current=false;if(alive.current)F(false)}};
    recorder.start();R(true);S(vl[4]);timer.current=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},55000);
   }catch(e){stream.current?.getTracks().forEach(t=>t.stop());locked.current=false;F(false);S(vl[6])}
  }
